@@ -5,6 +5,8 @@ const TARGET_LAYER := 1 << 20 # Godot physics layer 21.
 
 @onready var board = $WorldAnchor/BoardViewport/RoutingBoard
 @onready var targets: Array[StaticBody3D] = [$WorldAnchor/LeftTarget, $WorldAnchor/RightTarget]
+@onready var room: Environment = $WorldEnvironment.environment
+@onready var dark_backdrop := room.background_color
 
 
 func _ready() -> void:
@@ -66,6 +68,7 @@ func _add_pointer(hand: StringName) -> void:
 
 
 func _update_targets() -> void:
+	room.background_color = Color("#d7e3e8") if board.light_mode else dark_backdrop
 	for i in targets.size():
 		var caption: String = board.get_target_text(i)
 		var target := targets[i]

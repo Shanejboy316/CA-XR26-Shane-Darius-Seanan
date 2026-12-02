@@ -15,7 +15,7 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 [application]
 
 config/name="CA"
-run/main_scene="uid://yy16rpwuvkb"
+run/main_scene="res://routing/demo/routing_demo.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
 
 [audio]
@@ -51,12 +51,14 @@ theme/custom_font="uid://cit1v1hi7n43q"
 [rendering]
 
 renderer/rendering_method="mobile"
+renderer/rendering_method.windows="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
 anti_aliasing/quality/msaa_3d=3
 
 [xr]
 
 openxr/enabled=true
+openxr/startup_alert.windows=false
 openxr/extensions/hand_tracking=true
 shaders/enabled=true
 openxr/extensions/meta/passthrough=true

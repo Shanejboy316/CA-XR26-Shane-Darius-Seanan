@@ -32,6 +32,7 @@ albedo_color = Color(0.08, 0.38, 0.43, 1)
 albedo_color = Color(0.24, 0.27, 0.49, 1)
 
 [sub_resource type="Environment" id="WorldLighting"]
+resource_local_to_scene = true
 background_mode = 1
 background_color = Color(0.105, 0.14, 0.175, 1)
 ambient_light_source = 2

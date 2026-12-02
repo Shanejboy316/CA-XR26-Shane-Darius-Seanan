@@ -2,26 +2,126 @@ extends Panel
 
 signal board_updated
 
+enum Screen {START, SETTINGS, LEVEL}
+
 const SESSION = preload("res://routing/routing_session.gd")
 const NETWORK = preload("res://routing/routing_network.gd")
+const SETTINGS_PATH := "user://routing_settings.cfg"
 
 @export var show_choices := true
+@export var light_theme: Theme
 
 var session := SESSION.new()
 var choices: Array[String] = []
+var screen := Screen.START
+var light_mode := false
+
+@onready var dark_theme: Theme = theme
 
 
 func _ready() -> void:
-	%LeftChoice.pressed.connect(_choose.bind(0))
-	%RightChoice.pressed.connect(_choose.bind(1))
-	%Continue.pressed.connect(_continue)
+	%LeftChoice.pressed.connect(choose_target.bind(0))
+	%RightChoice.pressed.connect(choose_target.bind(1))
+	var settings := ConfigFile.new()
+	if settings.load(SETTINGS_PATH) == OK:
+		var saved_mode = settings.get_value("display", "light_mode", false)
+		if saved_mode is bool:
+			light_mode = saved_mode
+	_apply_theme()
+	_show_start()
+
+
+func get_target_text(index: int) -> String:
+	return %LeftChoice.text if index == 0 else %RightChoice.text
+
+
+func choose_target(index: int) -> void:
+	if get_target_text(index).is_empty():
+		return
+
+	match screen:
+		Screen.START:
+			if index == 0:
+				_start_level()
+			else:
+				_show_settings()
+		Screen.SETTINGS:
+			if index == 0:
+				_toggle_theme()
+			else:
+				_show_start()
+		Screen.LEVEL:
+			_choose_in_level(index)
+
+
+func _show_start() -> void:
+	screen = Screen.START
+	_show_menu("Packet Routing XR",
+		"Level 1: Deliver two packets\n\nMatch the destination IP to a row in the routing table, then choose the next device. The destination IP stays the same as the packet moves.\n\nClick a box on the laptop, or aim and pull the trigger in VR. Follow the hints for the first packet, then try the second on your own.",
+		"Start Level 1", "Settings")
+
+
+func _show_settings() -> void:
+	screen = Screen.SETTINGS
+	var current_theme := "Light" if light_mode else "Dark"
+	var switch_text := "Switch to Dark" if light_mode else "Switch to Light"
+	_show_menu("Settings", "Theme: " + current_theme, switch_text, "Back")
+
+
+func _show_menu(title: String, description: String, left: String, right: String) -> void:
+	%MenuSection.show()
+	%MenuTitle.text = title
+	%MenuBody.text = description
+	%Status.hide()
+	%Packet.hide()
+	%TableSection.hide()
+	%Hint.hide()
+	%Feedback.hide()
+	_set_options(left, right)
+
+
+func _toggle_theme() -> void:
+	light_mode = not light_mode
+	_apply_theme()
+	var settings := ConfigFile.new()
+	settings.set_value("display", "light_mode", light_mode)
+	if settings.save(SETTINGS_PATH) != OK:
+		push_warning("Could not save the selected theme.")
+	_show_settings()
+
+
+func _apply_theme() -> void:
+	theme = light_theme if light_mode else dark_theme
+
+
+func _start_level() -> void:
+	screen = Screen.LEVEL
+	session = SESSION.new()
 	_show_packet("")
+
+
+func _choose_in_level(index: int) -> void:
+	if not session.packet.is_delivered():
+		_show_packet(session.choose_next_hop(choices[index]))
+	elif session.is_finished():
+		if index == 0:
+			_start_level()
+		else:
+			_show_start()
+	else:
+		session.start_next_packet()
+		_show_packet("")
 
 
 func _show_packet(feedback: String) -> void:
 	var packet = session.packet
-	%Round.text = "Packet 1 of 2  ·  Guided" if session.guided else "Packet 2 of 2  ·  Your turn"
-	%Score.text = "Points  %d" % session.score
+	%MenuSection.hide()
+	%Status.show()
+	%Packet.show()
+	%Round.text = "Level 1 · Guided packet (1/2)" if session.guided else "Level 1 · Your turn (2/2)"
+	if session.is_finished():
+		%Round.text = "Level 1 complete"
+	%Score.text = "Points  %d/4" % session.score
 	%Current.text = _device_name(packet.current_device)
 	%Destination.text = packet.destination_ip
 
@@ -31,28 +131,16 @@ func _show_packet(feedback: String) -> void:
 	if delivered:
 		feedback += "\nRoute: " + " → ".join(packet.route)
 	%Feedback.text = feedback
+	%Feedback.visible = not feedback.is_empty()
 
 	%TableSection.visible = not delivered
-	%Choices.visible = show_choices and not delivered
-	%Continue.visible = show_choices and delivered
-	%Continue.text = "Play again" if session.is_finished() else "Next packet"
-	if not delivered:
-		_show_table(packet.current_device)
-	board_updated.emit()
-
-
-func get_target_text(index: int) -> String:
-	if session.packet.is_delivered():
-		return %Continue.text if index == 0 else ""
-	return _device_name(choices[index])
-
-
-func choose_target(index: int) -> void:
-	if session.packet.is_delivered():
-		if index == 0:
-			_continue()
+	if session.is_finished():
+		_set_options("Play again", "Main menu")
+	elif delivered:
+		_set_options("Next packet")
 	else:
-		_choose(index)
+		_show_table(packet.current_device)
+		_set_options(_device_name(choices[0]), _device_name(choices[1]))
 
 
 func _show_table(router: String) -> void:
@@ -65,20 +153,14 @@ func _show_table(router: String) -> void:
 		if not choices.has(next_hop):
 			choices.append(next_hop)
 	%Table.text = "\n".join(rows)
-	%LeftChoice.text = _device_name(choices[0])
-	%RightChoice.text = _device_name(choices[1])
 
 
-func _choose(index: int) -> void:
-	_show_packet(session.choose_next_hop(choices[index]))
-
-
-func _continue() -> void:
-	if session.is_finished():
-		session = SESSION.new()
-	else:
-		session.start_next_packet()
-	_show_packet("")
+func _set_options(left: String, right: String = "") -> void:
+	%LeftChoice.text = left
+	%RightChoice.text = right
+	%RightChoice.visible = not right.is_empty()
+	%Choices.visible = show_choices
+	board_updated.emit()
 
 
 func _device_name(device: String) -> String:
