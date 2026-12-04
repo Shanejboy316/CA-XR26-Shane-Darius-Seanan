@@ -31,6 +31,8 @@ func _ready() -> void:
 		var saved_mode = settings.get_value("display", "light_mode", false)
 		if saved_mode is bool:
 			light_mode = saved_mode
+		%Volume.value = settings.get_value("audio", "volume", 50)
+	%Volume.value_changed.connect(_change_volume)
 	_apply_theme()
 	_show_start()
 
@@ -83,11 +85,13 @@ func _show_settings() -> void:
 	screen = Screen.SETTINGS
 	var current_theme := "Light" if light_mode else "Dark"
 	var switch_text := "Switch to Dark" if light_mode else "Switch to Light"
-	var help := "\n\nHow to play\nFind the packet's destination IP in the routing table. If that row points to Router B, choose B.\n\nClick the box on a laptop. On Quest, aim at it and pull the trigger."
+	var help := "\n\nHow to play\nFind the destination IP in the table and pick the router on that row.\n\nClick a box on your laptop or point and pull the trigger on Quest."
 	_show_menu("Settings", "Theme: " + current_theme + help, switch_text, "Back")
 
 
 func _show_menu(title: String, description: String, left: String, right: String) -> void:
+	%Music.visible = screen == Screen.SETTINGS
+	%VolumeLabel.text = "Music  %d%%" % %Volume.value
 	%MenuSection.show()
 	%MenuTitle.text = title
 	%MenuBody.text = description
@@ -102,11 +106,22 @@ func _show_menu(title: String, description: String, left: String, right: String)
 func _toggle_theme() -> void:
 	light_mode = not light_mode
 	_apply_theme()
+	_save_settings()
+	_show_settings()
+
+
+func _change_volume(value: float) -> void:
+	%VolumeLabel.text = "Music  %d%%" % value
+	_save_settings()
+	board_updated.emit()
+
+
+func _save_settings() -> void:
 	var settings := ConfigFile.new()
+	settings.set_value("audio", "volume", %Volume.value)
 	settings.set_value("display", "light_mode", light_mode)
 	if settings.save(SETTINGS_PATH) != OK:
-		push_warning("Could not save the selected theme.")
-	_show_settings()
+		push_warning("Could not save settings.")
 
 
 func _apply_theme() -> void:

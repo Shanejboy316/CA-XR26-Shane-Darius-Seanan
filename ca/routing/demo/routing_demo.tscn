@@ -4,6 +4,11 @@
 [ext_resource type="PackedScene" path="res://routing/demo/routing_board.tscn" id="2_board"]
 [ext_resource type="Script" path="res://addons/godot-xr-tools/objects/interactable_body.gd" id="3_target"]
 
+[ext_resource type="AudioStream" path="res://audio/soundtrack.wav" id="4_music"]
+
+[sub_resource type="BoxShape3D" id="VolumeShape"]
+size = Vector3(1.71, 0.2, 0.02)
+
 [sub_resource type="ViewportTexture" id="BoardTexture"]
 resource_local_to_scene = true
 viewport_path = NodePath("WorldAnchor/BoardViewport")
@@ -54,7 +59,7 @@ ambient_light_energy = 0.7
 script = ExtResource("1_demo")
 
 [node name="Soundtrack" type="AudioStreamPlayer" parent="."]
-autoplay = true
+stream = ExtResource("4_music")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("WorldLighting")
@@ -130,4 +135,11 @@ pixel_size = 0.0025
 font_size = 46
 outline_size = 4
 
-[connection signal="finished" from="Soundtrack" to="Soundtrack" method="play"]
+[node name="VolumeBar" type="StaticBody3D" parent="WorldAnchor"]
+position = Vector3(0, -0.28, -2.04)
+collision_layer = 0
+collision_mask = 0
+script = ExtResource("3_target")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WorldAnchor/VolumeBar"]
+shape = SubResource("VolumeShape")

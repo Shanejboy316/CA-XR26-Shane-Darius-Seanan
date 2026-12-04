@@ -7,6 +7,8 @@ const FLIGHT_TIME := 0.45
 var packet_in_flight := false
 
 @onready var board = $WorldAnchor/BoardViewport/RoutingBoard
+@onready var volume: HSlider = board.get_node("%Volume")
+@onready var volume_bar = $WorldAnchor/VolumeBar
 @onready var targets: Array[StaticBody3D] = [$WorldAnchor/LeftTarget, $WorldAnchor/RightTarget]
 @onready var packet_marker: MeshInstance3D = $WorldAnchor/PacketMarker
 @onready var packet_start := packet_marker.position
@@ -28,8 +30,10 @@ func _ready() -> void:
 			targets[i].input_event.connect(_on_mouse.bind(i))
 	board.board_updated.connect(_update_targets)
 	_update_targets()
+	$Soundtrack.play()
 
 	if using_xr:
+		volume_bar.pointer_event.connect(_volume_pointer)
 		$XROrigin3D/XRCamera3D.make_current()
 		$WorldAnchor.hide()
 		_add_pointer(&"left_hand")
@@ -37,6 +41,7 @@ func _ready() -> void:
 		if xr.has_signal("pose_recentered"):
 			xr.connect("pose_recentered", set_process.bind(true))
 	else:
+		volume_bar.input_event.connect(_volume_mouse)
 		$DesktopCamera.make_current()
 
 
@@ -73,6 +78,8 @@ func _add_pointer(hand: StringName) -> void:
 
 
 func _update_targets() -> void:
+	$Soundtrack.volume_linear = volume.value / 100.0
+	volume_bar.collision_layer = TARGET_LAYER if volume.is_visible_in_tree() else 0
 	room.background_color = Color("#d7e3e8") if board.light_mode else dark_backdrop
 	packet_marker.visible = board.has_active_packet()
 	for i in targets.size():
@@ -81,6 +88,21 @@ func _update_targets() -> void:
 		target.get_node("Label").text = caption
 		target.visible = not caption.is_empty()
 		target.collision_layer = TARGET_LAYER if target.visible else 0
+
+
+func _set_volume_at(point: Vector3) -> void:
+	var width: float = volume_bar.get_node("CollisionShape3D").shape.size.x
+	volume.ratio = volume_bar.to_local(point).x / width + 0.5
+
+
+func _volume_pointer(event: XRToolsPointerEvent) -> void:
+	if event.event_type == XRToolsPointerEvent.Type.PRESSED:
+		_set_volume_at(event.position)
+
+
+func _volume_mouse(_camera, event, point, _normal, _shape) -> void:
+	if event is InputEventMouse and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+		_set_volume_at(point)
 
 
 func _on_pointer(event: XRToolsPointerEvent, index: int) -> void:
