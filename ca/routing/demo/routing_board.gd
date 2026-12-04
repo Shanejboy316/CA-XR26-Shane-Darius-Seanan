@@ -85,7 +85,8 @@ func _show_settings() -> void:
 	screen = Screen.SETTINGS
 	var current_theme := "Light" if light_mode else "Dark"
 	var switch_text := "Switch to Dark" if light_mode else "Switch to Light"
-	var help := "\n\nHow to play\nFind the destination IP in the table and pick the router on that row.\n\nClick a box on your laptop or point and pull the trigger on Quest."
+	var help := "\n\nHow to play\nFind the packet's destination IP in the table. Pick the next hop on that row. If it shows a PC, choose that PC to deliver the packet."
+	help += "\n\nClick a box on your laptop. On Quest, point at it and pull the trigger."
 	_show_menu("Settings", "Theme: " + current_theme + help, switch_text, "Back")
 
 

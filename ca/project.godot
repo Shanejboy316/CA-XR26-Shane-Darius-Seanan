@@ -17,6 +17,7 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 config/name="CA"
 run/main_scene="res://routing/demo/routing_demo.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
+config/icon="res://icon.svg"
 
 [audio]
 
@@ -39,10 +40,6 @@ enabled=PackedStringArray()
 [global_group]
 
 finger_tip=""
-
-[gui]
-
-theme/custom_font="uid://cit1v1hi7n43q"
 
 [physics]
 
