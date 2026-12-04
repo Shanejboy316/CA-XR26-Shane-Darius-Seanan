@@ -19,6 +19,17 @@ resource_local_to_scene = true
 material = SubResource("BoardMaterial")
 size = Vector2(2.16, 1.44)
 
+[sub_resource type="StandardMaterial3D" id="PacketMaterial"]
+shading_mode = 0
+albedo_color = Color(0.8, 0.44, 0, 1)
+
+[sub_resource type="SphereMesh" id="PacketMesh"]
+material = SubResource("PacketMaterial")
+radius = 0.1
+height = 0.2
+radial_segments = 24
+rings = 12
+
 [sub_resource type="BoxMesh" id="TargetMesh"]
 size = Vector3(1.02, 0.3, 0.24)
 
@@ -71,6 +82,12 @@ show_choices = false
 position = Vector3(0, 0.26, -2.05)
 cast_shadow = 0
 mesh = SubResource("BoardMesh")
+
+[node name="PacketMarker" type="MeshInstance3D" parent="WorldAnchor"]
+visible = false
+position = Vector3(0, -0.35, -1.77)
+cast_shadow = 0
+mesh = SubResource("PacketMesh")
 
 [node name="LeftTarget" type="StaticBody3D" parent="WorldAnchor"]
 position = Vector3(-0.56, -0.67, -1.95)

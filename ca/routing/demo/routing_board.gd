@@ -35,6 +35,17 @@ func get_target_text(index: int) -> String:
 	return %LeftChoice.text if index == 0 else %RightChoice.text
 
 
+func has_active_packet() -> bool:
+	return screen == Screen.LEVEL and not session.packet.is_delivered()
+
+
+func is_correct_target(index: int) -> bool:
+	if not has_active_packet():
+		return false
+	var packet = session.packet
+	return NETWORK.is_correct_hop(packet.current_device, packet.destination_ip, choices[index])
+
+
 func choose_target(index: int) -> void:
 	if get_target_text(index).is_empty():
 		return
@@ -57,7 +68,7 @@ func choose_target(index: int) -> void:
 func _show_start() -> void:
 	screen = Screen.START
 	_show_menu("Packet Routing XR",
-		"Level 1: Deliver two packets\n\nMatch the destination IP to a row in the routing table, then choose the next device. The destination IP stays the same as the packet moves.\n\nClick a box on the laptop, or aim and pull the trigger in VR. Follow the hints for the first packet, then try the second on your own.",
+		"Level 1: Deliver two packets\n\nFollow the hints on the first packet. Then try the next one on your own.\n\nOpen Settings for a quick example and the controls.",
 		"Start Level 1", "Settings")
 
 
@@ -65,7 +76,8 @@ func _show_settings() -> void:
 	screen = Screen.SETTINGS
 	var current_theme := "Light" if light_mode else "Dark"
 	var switch_text := "Switch to Dark" if light_mode else "Switch to Light"
-	_show_menu("Settings", "Theme: " + current_theme, switch_text, "Back")
+	var help := "\n\nHow to play\nFind the packet's destination IP in the routing table. If that row points to Router B, choose B.\n\nClick the box on a laptop. On Quest, aim at it and pull the trigger."
+	_show_menu("Settings", "Theme: " + current_theme + help, switch_text, "Back")
 
 
 func _show_menu(title: String, description: String, left: String, right: String) -> void:

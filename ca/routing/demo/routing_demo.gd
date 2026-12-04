@@ -2,9 +2,14 @@ extends Node3D
 
 const POINTER = preload("res://addons/godot-xr-tools/functions/function_pointer.tscn")
 const TARGET_LAYER := 1 << 20 # Godot physics layer 21.
+const FLIGHT_TIME := 0.45
+
+var packet_in_flight := false
 
 @onready var board = $WorldAnchor/BoardViewport/RoutingBoard
 @onready var targets: Array[StaticBody3D] = [$WorldAnchor/LeftTarget, $WorldAnchor/RightTarget]
+@onready var packet_marker: MeshInstance3D = $WorldAnchor/PacketMarker
+@onready var packet_start := packet_marker.position
 @onready var room: Environment = $WorldEnvironment.environment
 @onready var dark_backdrop := room.background_color
 
@@ -69,6 +74,7 @@ func _add_pointer(hand: StringName) -> void:
 
 func _update_targets() -> void:
 	room.background_color = Color("#d7e3e8") if board.light_mode else dark_backdrop
+	packet_marker.visible = board.has_active_packet()
 	for i in targets.size():
 		var caption: String = board.get_target_text(i)
 		var target := targets[i]
@@ -78,10 +84,26 @@ func _update_targets() -> void:
 
 
 func _on_pointer(event: XRToolsPointerEvent, index: int) -> void:
-	if event.event_type == XRToolsPointerEvent.Type.PRESSED and targets[index].is_visible_in_tree():
-		board.choose_target(index)
+	if event.event_type == XRToolsPointerEvent.Type.PRESSED:
+		_select_target(index)
 
 
 func _on_mouse(_camera: Node, event: InputEvent, _position: Vector3, _normal: Vector3, _shape: int, index: int) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-		board.choose_target(index)
+		_select_target(index)
+
+
+func _select_target(index: int) -> void:
+	if packet_in_flight or not targets[index].is_visible_in_tree():
+		return
+
+	if board.is_correct_target(index):
+		packet_in_flight = true
+		var destination := targets[index].position + Vector3(0, 0, 0.23)
+		var move := create_tween()
+		move.tween_property(packet_marker, "position", destination, FLIGHT_TIME)
+		await move.finished
+		packet_marker.position = packet_start
+		packet_in_flight = false
+
+	board.choose_target(index)
