@@ -1,0 +1,11 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://routing/routing_level.gd" id="1_level"]
+
+[resource]
+script = ExtResource("1_level")
+title = "Level 1"
+intro = "Level 1: Deliver two packets\n\nFollow the hints on the first packet. Then try the next one on your own.\n\nOpen Settings for a quick example and the controls."
+start_router = "Router A"
+destinations = Array[String](["10.0.0.20", "10.0.0.30"])
+guided_first_packet = true

@@ -53,6 +53,9 @@ ambient_light_energy = 0.7
 [node name="RoutingDemo" type="Node3D"]
 script = ExtResource("1_demo")
 
+[node name="Soundtrack" type="AudioStreamPlayer" parent="."]
+autoplay = true
+
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("WorldLighting")
 
@@ -126,3 +129,5 @@ position = Vector3(0, 0, 0.125)
 pixel_size = 0.0025
 font_size = 46
 outline_size = 4
+
+[connection signal="finished" from="Soundtrack" to="Soundtrack" method="play"]

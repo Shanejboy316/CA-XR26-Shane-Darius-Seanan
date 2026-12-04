@@ -5,14 +5,18 @@ signal board_updated
 enum Screen {START, SETTINGS, LEVEL}
 
 const SESSION = preload("res://routing/routing_session.gd")
-const NETWORK = preload("res://routing/routing_network.gd")
+const LEVEL = preload("res://routing/routing_level.gd")
+const LEVEL_ONE = preload("res://routing/levels/level_1.tres")
 const SETTINGS_PATH := "user://routing_settings.cfg"
 
 @export var show_choices := true
 @export var light_theme: Theme
+@export var levels: Array[LEVEL] = [LEVEL_ONE]
 
 var session := SESSION.new()
 var choices: Array[String] = []
+var level_index := 0
+var max_points := 0
 var screen := Screen.START
 var light_mode := false
 
@@ -42,8 +46,7 @@ func has_active_packet() -> bool:
 func is_correct_target(index: int) -> bool:
 	if not has_active_packet():
 		return false
-	var packet = session.packet
-	return NETWORK.is_correct_hop(packet.current_device, packet.destination_ip, choices[index])
+	return session.packet.can_forward_to(choices[index])
 
 
 func choose_target(index: int) -> void:
@@ -53,7 +56,7 @@ func choose_target(index: int) -> void:
 	match screen:
 		Screen.START:
 			if index == 0:
-				_start_level()
+				_start_level(0)
 			else:
 				_show_settings()
 		Screen.SETTINGS:
@@ -65,11 +68,15 @@ func choose_target(index: int) -> void:
 			_choose_in_level(index)
 
 
-func _show_start() -> void:
+func _show_start(message: String = "") -> void:
 	screen = Screen.START
-	_show_menu("Packet Routing XR",
-		"Level 1: Deliver two packets\n\nFollow the hints on the first packet. Then try the next one on your own.\n\nOpen Settings for a quick example and the controls.",
-		"Start Level 1", "Settings")
+	if levels.is_empty() or levels[0] == null:
+		_show_menu("Packet Routing XR", "Add a level in the Routing Board inspector.", "", "Settings")
+		return
+	var description := levels[0].intro
+	if not message.is_empty():
+		description += "\n\n" + message
+	_show_menu("Packet Routing XR", description, "Start " + levels[0].title, "Settings")
 
 
 func _show_settings() -> void:
@@ -106,9 +113,17 @@ func _apply_theme() -> void:
 	theme = light_theme if light_mode else dark_theme
 
 
-func _start_level() -> void:
+func _start_level(index: int) -> void:
+	var level := levels[index]
+	var points := 0 if level == null else level.max_points()
+	if points == 0:
+		_show_start("Check the starting router, routing tables and destinations for this level.")
+		return
+
+	level_index = index
+	max_points = points
 	screen = Screen.LEVEL
-	session = SESSION.new()
+	session = SESSION.new(level)
 	_show_packet("")
 
 
@@ -117,7 +132,8 @@ func _choose_in_level(index: int) -> void:
 		_show_packet(session.choose_next_hop(choices[index]))
 	elif session.is_finished():
 		if index == 0:
-			_start_level()
+			var next_level := level_index + 1
+			_start_level(next_level if next_level < levels.size() else level_index)
 		else:
 			_show_start()
 	else:
@@ -130,10 +146,13 @@ func _show_packet(feedback: String) -> void:
 	%MenuSection.hide()
 	%Status.show()
 	%Packet.show()
-	%Round.text = "Level 1 · Guided packet (1/2)" if session.guided else "Level 1 · Your turn (2/2)"
+	var round_title := "Guided packet" if session.guided else "Your turn"
+	%Round.text = "%s · %s (%d/%d)" % [
+		session.level.title, round_title, session.packet_index + 1, session.level.destinations.size()
+	]
 	if session.is_finished():
-		%Round.text = "Level 1 complete"
-	%Score.text = "Points  %d/4" % session.score
+		%Round.text = session.level.title + " complete"
+	%Score.text = "Points  %d/%d" % [session.score, max_points]
 	%Current.text = _device_name(packet.current_device)
 	%Destination.text = packet.destination_ip
 
@@ -147,29 +166,29 @@ func _show_packet(feedback: String) -> void:
 
 	%TableSection.visible = not delivered
 	if session.is_finished():
-		_set_options("Play again", "Main menu")
+		var advance := "Next level" if level_index + 1 < levels.size() else "Play again"
+		_set_options(advance, "Main menu")
 	elif delivered:
 		_set_options("Next packet")
 	else:
-		_show_table(packet.current_device)
-		_set_options(_device_name(choices[0]), _device_name(choices[1]))
+		_show_table()
+		var right := _device_name(choices[1]) if choices.size() > 1 else ""
+		_set_options(_device_name(choices[0]), right)
 
 
-func _show_table(router: String) -> void:
-	var table: Dictionary = NETWORK.TABLES[router]
+func _show_table() -> void:
+	var table: Dictionary = session.get_table()
 	var rows := PackedStringArray()
-	choices.clear()
 	for ip in table:
-		var next_hop: String = table[ip]
-		rows.append("%s  →  %s" % [ip, _device_name(next_hop)])
-		if not choices.has(next_hop):
-			choices.append(next_hop)
+		rows.append("%s  →  %s" % [ip, _device_name(table[ip])])
 	%Table.text = "\n".join(rows)
+	choices = session.get_choices()
 
 
 func _set_options(left: String, right: String = "") -> void:
 	%LeftChoice.text = left
 	%RightChoice.text = right
+	%LeftChoice.visible = not left.is_empty()
 	%RightChoice.visible = not right.is_empty()
 	%Choices.visible = show_choices
 	board_updated.emit()

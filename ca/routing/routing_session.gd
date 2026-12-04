@@ -1,10 +1,39 @@
 extends RefCounted
 
 const PACKET = preload("res://routing/packet.gd")
+const LEVEL = preload("res://routing/routing_level.gd")
+const LEVEL_ONE = preload("res://routing/levels/level_1.tres")
 
-var packet := PACKET.new("10.0.0.20")
-var guided := true
+var level: LEVEL
+var packet: PACKET
+var packet_index := 0
+var guided: bool
 var score := 0
+
+
+func _init(selected_level: LEVEL = LEVEL_ONE) -> void:
+	level = selected_level
+	_start_packet()
+
+
+func _start_packet() -> void:
+	var ip := ""
+	if packet_index < level.destinations.size():
+		ip = level.destinations[packet_index]
+	packet = PACKET.new(ip, level.start_router, level.routing_tables)
+	guided = level.guided_first_packet and packet_index == 0
+
+
+func get_table() -> Dictionary:
+	if packet.is_delivered():
+		return {}
+	return level.table_for(packet.current_device)
+
+
+func get_choices() -> Array[String]:
+	if packet.is_delivered():
+		return []
+	return level.choices_for(packet.current_device)
 
 
 func get_hint() -> String:
@@ -27,16 +56,16 @@ func choose_next_hop(chosen_hop: String) -> String:
 
 
 func start_next_packet() -> bool:
-	if not guided or not packet.is_delivered():
+	if not packet.is_delivered() or is_finished():
 		return false
 
-	packet = PACKET.new("10.0.0.30")
-	guided = false
+	packet_index += 1
+	_start_packet()
 	return true
 
 
 func is_finished() -> bool:
-	return not guided and packet.is_delivered()
+	return packet.is_delivered() and packet_index == level.destinations.size() - 1
 
 
 func _explain_route() -> String:
