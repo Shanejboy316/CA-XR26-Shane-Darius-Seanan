@@ -82,12 +82,28 @@ func _update_targets() -> void:
 	volume_bar.collision_layer = TARGET_LAYER if volume.is_visible_in_tree() else 0
 	room.background_color = Color("#d7e3e8") if board.light_mode else dark_backdrop
 	packet_marker.visible = board.has_active_packet()
+
+	var playing = board.has_active_packet()
+
 	for i in targets.size():
 		var caption: String = board.get_target_text(i)
 		var target := targets[i]
+
 		target.get_node("Label").text = caption
 		target.visible = not caption.is_empty()
 		target.collision_layer = TARGET_LAYER if target.visible else 0
+
+		# Show routers during gameplay
+		target.get_node("RouterModel").visible = playing
+
+		# Show rectangular buttons during menus
+		target.get_node("Mesh").visible = not playing
+
+		# Adjust label position
+		if playing:
+			target.get_node("Label").position = Vector3(0, -0.2, 0.3)
+		else:
+			target.get_node("Label").position = Vector3(0, 0, 0.125)
 
 
 func _set_volume_at(point: Vector3) -> void:
