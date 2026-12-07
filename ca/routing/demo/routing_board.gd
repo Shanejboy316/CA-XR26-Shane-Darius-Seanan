@@ -8,6 +8,7 @@ const SESSION = preload("res://routing/routing_session.gd")
 const LEVEL = preload("res://routing/routing_level.gd")
 const LEVEL_ONE = preload("res://routing/levels/level_1.tres")
 const SETTINGS_PATH := "user://routing_settings.cfg"
+const GENERATOR = preload("res://routing/network_generator.gd")
 
 @export var show_choices := true
 @export var light_theme: Theme
@@ -146,12 +147,13 @@ func _start_level(index: int) -> void:
 func _choose_in_level(index: int) -> void:
 	if not session.packet.is_delivered():
 		_show_packet(session.choose_next_hop(choices[index]))
+
 	elif session.is_finished():
 		if index == 0:
-			var next_level := level_index + 1
-			_start_level(next_level if next_level < levels.size() else level_index)
+			_start_random_level()
 		else:
 			_show_start()
+
 	else:
 		session.start_next_packet()
 		_show_packet("")
@@ -199,7 +201,7 @@ func _show_table() -> void:
 		rows.append("%s  →  %s" % [ip, _device_name(table[ip])])
 	%Table.text = "\n".join(rows)
 	choices = session.get_choices()
-
+	choices.shuffle()
 
 func _set_options(left: String, right: String = "") -> void:
 	%LeftChoice.text = left
@@ -214,3 +216,12 @@ func _device_name(device: String) -> String:
 	if device.is_valid_ip_address():
 		return "PC " + device
 	return device
+
+func _start_random_level() -> void:
+	var level := GENERATOR.generate_level()
+
+	max_points = level.max_points()
+	screen = Screen.LEVEL
+	session = SESSION.new(level)
+
+	_show_packet("")

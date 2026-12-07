@@ -6,6 +6,8 @@ const FLIGHT_TIME := 0.45
 
 var packet_in_flight := false
 
+@export var router_speed: float = 0.1
+@export var router_stop_distance: float = 0.8
 @onready var board = $WorldAnchor/BoardViewport/RoutingBoard
 @onready var volume: HSlider = board.get_node("%Volume")
 @onready var volume_bar = $WorldAnchor/VolumeBar
@@ -14,6 +16,7 @@ var packet_in_flight := false
 @onready var packet_start := packet_marker.position
 @onready var room: Environment = $WorldEnvironment.environment
 @onready var dark_backdrop := room.background_color
+@onready var target_start_positions: Array[Vector3] = [targets[0].position, targets[1].position]
 
 
 func _ready() -> void:
@@ -84,6 +87,9 @@ func _update_targets() -> void:
 	packet_marker.visible = board.has_active_packet()
 
 	var playing = board.has_active_packet()
+	
+	if not playing:
+		reset_router_positions()
 
 	for i in targets.size():
 		var caption: String = board.get_target_text(i)
@@ -144,4 +150,23 @@ func _select_target(index: int) -> void:
 		packet_marker.position = packet_start
 		packet_in_flight = false
 
+	reset_router_positions()
 	board.choose_target(index)
+
+func _physics_process(delta: float) -> void:
+	if not board.has_active_packet():
+		return
+	if packet_in_flight:
+		return
+	if not $WorldAnchor.is_visible_in_tree():
+		return
+	for target in targets:
+		if target.visible:
+			target.position.z = move_toward(
+			target.position.z,
+			-router_stop_distance,
+			router_speed * delta)
+			
+func reset_router_positions() -> void:
+	for i in targets.size():
+		targets[i].position = target_start_positions[i]
