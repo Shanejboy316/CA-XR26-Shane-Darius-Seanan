@@ -20,6 +20,8 @@ var level_index := 0
 var max_points := 0
 var screen := Screen.START
 var light_mode := false
+const MAX_LIVES := 3
+var lives := MAX_LIVES
 
 @onready var dark_theme: Theme = theme
 
@@ -141,6 +143,7 @@ func _start_level(index: int) -> void:
 	max_points = points
 	screen = Screen.LEVEL
 	session = SESSION.new(level)
+	lives = MAX_LIVES
 	_show_packet("")
 
 
@@ -170,7 +173,12 @@ func _show_packet(feedback: String) -> void:
 	]
 	if session.is_finished():
 		%Round.text = session.level.title + " complete"
-	%Score.text = "Points  %d/%d" % [session.score, max_points]
+	%Score.text = "Hops: %d/%d | Lives: %d/%d" % [
+		session.score,
+		max_points,
+		lives,
+		MAX_LIVES]
+
 	%Current.text = _device_name(packet.current_device)
 	%Destination.text = packet.destination_ip
 
@@ -223,5 +231,17 @@ func _start_random_level() -> void:
 	max_points = level.max_points()
 	screen = Screen.LEVEL
 	session = SESSION.new(level)
+	lives = MAX_LIVES
 
 	_show_packet("")
+
+func router_timeout() -> void:
+	if not has_active_packet():
+		return
+
+	lives -= 1
+
+	if lives <= 0:
+		_show_start("Game Over! You ran out of lives.")
+	else:
+		_show_packet("Too slow! You lost a life. Try again.")

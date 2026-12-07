@@ -156,17 +156,26 @@ func _select_target(index: int) -> void:
 func _physics_process(delta: float) -> void:
 	if not board.has_active_packet():
 		return
+
 	if packet_in_flight:
 		return
+
 	if not $WorldAnchor.is_visible_in_tree():
 		return
+
 	for target in targets:
 		if target.visible:
 			target.position.z = move_toward(
 			target.position.z,
 			-router_stop_distance,
 			router_speed * delta)
-			
+
+			# Check if the router has reached the player
+			if target.position.z >= -router_stop_distance:
+				reset_router_positions()
+				board.router_timeout()
+				return
+				
 func reset_router_positions() -> void:
 	for i in targets.size():
 		targets[i].position = target_start_positions[i]
