@@ -1,0 +1,51 @@
+[gd_scene format=3 uid="uid://cirny4n65juyh"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_dxij8"]
+size = Vector3(0.65, 0.2, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_l6wr8"]
+albedo_color = Color(0.11764706, 0.16078432, 0.23137255, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_6lc5d"]
+top_radius = 0.1
+bottom_radius = 0.1
+height = 0.4
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dpcnq"]
+albedo_color = Color(0.06666667, 0.06666667, 0.06666667, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_tnpr2"]
+top_radius = 0.1
+bottom_radius = 0.1
+height = 0.4
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0teua"]
+albedo_color = Color(0.06666667, 0.06666667, 0.06666667, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_q2ee1"]
+radius = 0.1
+height = 0.2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_sknrn"]
+albedo_color = Color(0.13333334, 0.77254903, 0.36862746, 1)
+
+[node name="RouterModel" type="Node3D" unique_id=1597367313]
+
+[node name="Body" type="MeshInstance3D" parent="." unique_id=1465544015]
+mesh = SubResource("BoxMesh_dxij8")
+surface_material_override/0 = SubResource("StandardMaterial3D_l6wr8")
+
+[node name="AntennaLeft" type="MeshInstance3D" parent="." unique_id=295489366]
+transform = Transform3D(0.2, 0, 0, 0, 1, 0, 0, 0, 0.2, -0.2, 0.3, -0.1)
+mesh = SubResource("CylinderMesh_6lc5d")
+surface_material_override/0 = SubResource("StandardMaterial3D_dpcnq")
+
+[node name="AntennaRight" type="MeshInstance3D" parent="." unique_id=2106514666]
+transform = Transform3D(0.2, 0, 0, 0, 1, 0, 0, 0, 0.2, 0.2, 0.3, -0.1)
+mesh = SubResource("CylinderMesh_tnpr2")
+surface_material_override/0 = SubResource("StandardMaterial3D_0teua")
+
+[node name="StatusLight" type="MeshInstance3D" parent="." unique_id=1248017534]
+transform = Transform3D(0.2, 0, 0, 0, 0.2, 0, 0, 0, 0.2, -0.2, 0, 0.2)
+mesh = SubResource("SphereMesh_q2ee1")
+surface_material_override/0 = SubResource("StandardMaterial3D_sknrn")

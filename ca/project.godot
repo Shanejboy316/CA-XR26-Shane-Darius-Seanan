@@ -48,15 +48,15 @@ finger_tip=""
 [rendering]
 
 renderer/rendering_method="mobile"
-renderer/rendering_method.windows="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
 anti_aliasing/quality/msaa_3d=3
+renderer/rendering_method.windows="gl_compatibility"
 
 [xr]
 
 openxr/enabled=true
-openxr/startup_alert.windows=false
 openxr/extensions/hand_tracking=true
 shaders/enabled=true
+openxr/startup_alert.windows=false
 openxr/extensions/meta/passthrough=true
 openxr/extensions/meta/color_space/starting_color_space=2
