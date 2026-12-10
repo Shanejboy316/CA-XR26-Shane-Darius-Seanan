@@ -2,7 +2,7 @@ extends Panel
 
 signal board_updated
 
-enum Screen {START, SETTINGS, LEVEL}
+enum Screen {START, SETTINGS, LEVEL, GAME_OVER}
 
 const SESSION = preload("res://routing/routing_session.gd")
 const LEVEL = preload("res://routing/routing_level.gd")
@@ -76,6 +76,12 @@ func choose_target(index: int) -> void:
 				_show_start()
 		Screen.LEVEL:
 			_choose_in_level(index)
+		Screen.GAME_OVER:
+			if index == 0:
+				round_number = 0
+				_start_random_level()
+			else:
+				_show_start()
 
 
 func _show_start(message: String = "") -> void:
@@ -258,6 +264,9 @@ func router_timeout() -> void:
 	lives -= 1
 
 	if lives <= 0:
-		_show_start("Game Over! Rounds completed: %d. Final score: %d." % [round_number - 1, total_score()])
+		screen = Screen.GAME_OVER
+		var result := "Rounds completed: %d\nFinal score: %d" % [round_number - 1, total_score()]
+		result += "\n\nPlay again to start from round 1."
+		_show_menu("Game Over", result, "Play again", "Main menu")
 	else:
 		_show_packet("Too slow! You lost a life. Try again.")
