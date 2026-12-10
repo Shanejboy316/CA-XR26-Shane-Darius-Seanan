@@ -4,20 +4,31 @@
 
 ## Our idea
 
-We want to build an educational XR shooter, based on packet routing from Data Communications. The player starts at a router with a packet showing its destination IP address and a visible routing table. They use a controller as a laser gun to fire the packet towards the connected router they think is the correct next hop. After a correct choice, the player continues from that router, using its routing table, until the packet reaches the destination computer.
+We made an educational XR game based on packet routing from Data Communications. You start at a router with a packet and a routing table. You use a wand to send the packet to the next router and keep going until it reaches the destination PC.
 
 ## How it teaches
 
-The aim is to teach students how to read routing tables, the difference between the final destination of a packet and its next hop, and how packets traverse a network by making the routing decisions themselves.
+The aim is to understand the difference between the destination and the next hop. For example, the first packet is going to 10.0.0.20, but at Router A you need to pick Router B to get there.
 
-We'll start with a guided example, then let players try for themselves. Wrong choices will prompt the game to explain which routing-table entry applies and why, before another attempt. Correct choices earn points. Seeing the connections and watching the packet move should help players connect the table entries to the packet's route. A new destination without hints will check whether they can apply what they've learned.
+The first packet has hints. Then you try a different destination on your own. If you get it wrong, the game explains which entry to follow and lets you try again.
 
 ## Scope
 
-We'll start with one small network and simple visuals. Once the basic game works, we plan to add harder levels involving subnet masks and to improve the visuals.
+We kept the small network from our [proposal](https://github.com/Shanejboy316/CA-XR26-Shane-Darius-Seanan/blob/06beea7dedfe79a3a634f5a9886f01374d3ab382/README.md) for the tutorial. After that you get random rounds with longer routes and bigger tables. You have 12 seconds per hop, 3 lives per round and get a point for each correct hop.
 
-## Technologies
+## How to play
 
-- **Godot 4 and GDScript** for the network, routing logic, scoring and feedback
-- **OpenXR** for the Meta Quest setup
-- **Godot XR Tools** for controller pointing and interaction with 3D UI
+- On Quest, press grip to pick up the wand and use the trigger to send the packet. With hand tracking, make a fist to grab it and pinch with your free hand.
+- On a laptop, open [ca/project.godot](ca/project.godot) in Godot 4.7, press F5 and click the routers.
+
+## How it works
+
+Each router uses a dictionary to look up the next hop. We build each random route backwards from the PC so there's always a way to get there.
+
+Keeping the [routing code](ca/routing) separate from the controls helped a lot. We could test whole rounds on a laptop when we didn't have the Quest.
+
+## Technologies and credits
+
+- Godot, GDScript and OpenXR.
+- Our additions include the routing game, the router and wand models, the soundtrack and the two answer sounds.
+- We started with Bryan Duggan's [Godó Hands](https://github.com/skooter500/hands). We use [Godot XR Tools](https://github.com/GodotVR/godot-xr-tools) for pointing and grabbing, [Hand Pose Detector](https://github.com/Malcolmnixon/GodotXRHandPoseDetector) for gestures and [OpenXR Vendors](https://github.com/GodotVR/godot_openxr_vendors) for Quest support.
