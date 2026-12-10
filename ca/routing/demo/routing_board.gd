@@ -240,10 +240,9 @@ func total_score() -> int:
 
 
 func _start_random_level() -> void:
-	var level := GENERATOR.generate_level()
-
 	previous_score = total_score()
 	round_number += 1
+	var level := GENERATOR.generate_level(round_number)
 	max_points = level.max_points()
 	screen = Screen.LEVEL
 	session = SESSION.new(level)

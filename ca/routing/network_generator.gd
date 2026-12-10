@@ -2,39 +2,69 @@ extends RefCounted
 
 const LEVEL = preload("res://routing/routing_level.gd")
 
-static func generate_level() -> LEVEL:
+static func generate_level(round_number: int) -> LEVEL:
 	var level := LEVEL.new()
-	var hops := randi_range(3, 4)
+	var hops: int
+	var rows: int
+	if round_number <= 3:
+		hops = randi_range(3, 4)
+		rows = 2
+	elif round_number <= 6:
+		hops = randi_range(4, 5)
+		rows = 3
+	elif round_number <= 9:
+		hops = randi_range(5, 6)
+		rows = 4
+	else:
+		hops = randi_range(6, 8)
+		rows = randi_range(4, 6)
 
 	var used_addresses: Array[String] = []
 	var destination := random_ip(used_addresses)
 	var other_destination := random_ip(used_addresses)
-	var routers: Array[String] = []
 	var tables: Dictionary = {}
 
-	for i in range(hops):
-		routers.append("Router " + random_ip(used_addresses))
+	# Start at the two PCs and work back towards the first router.
+	var router := "Router " + random_ip(used_addresses)
+	var table := {destination: destination, other_destination: other_destination}
+	tables[router] = shuffle_rows(table)
 
-	for i in range(hops):
-		var next_hop := destination
-		var wrong_hop := other_destination
-		if i < hops - 1:
-			next_hop = routers[i + 1]
-			wrong_hop = "Router " + random_ip(used_addresses)
+	for i in range(hops - 1):
+		var next_hop := router
+		var other_hop := "Router " + random_ip(used_addresses)
+		var addresses := table.keys()
+		addresses.erase(destination)
+		addresses.shuffle()
 
-		if randi_range(0, 1) == 0:
-			tables[routers[i]] = {destination: next_hop, other_destination: wrong_hop}
-		else:
-			tables[routers[i]] = {other_destination: wrong_hop, destination: next_hop}
+		table = {destination: next_hop}
+		var half := rows / 2.0
+		var extra := randi_range(floori(half), ceili(half)) - 1
+		extra = mini(extra, addresses.size())
+		for j in range(extra):
+			table[addresses[j]] = next_hop
+		while table.size() < rows:
+			table[random_ip(used_addresses)] = other_hop
+
+		router = "Router " + random_ip(used_addresses)
+		tables[router] = shuffle_rows(table)
 
 	level.title = "Random Routing Level"
 	level.intro = "Deliver the packet to its destination."
-	level.start_router = routers[0]
+	level.start_router = router
 	level.destinations = [destination]
 	level.routing_tables = tables
 	level.guided_first_packet = false
 
 	return level
+
+
+static func shuffle_rows(table: Dictionary) -> Dictionary:
+	var addresses := table.keys()
+	addresses.shuffle()
+	var shuffled := {}
+	for ip in addresses:
+		shuffled[ip] = table[ip]
+	return shuffled
 
 
 static func random_ip(used: Array[String]) -> String:
