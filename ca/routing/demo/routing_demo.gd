@@ -181,7 +181,13 @@ func _select_target(index: int) -> void:
 	if packet_in_flight or not targets[index].is_visible_in_tree():
 		return
 
-	if board.is_correct_target(index):
+	if not board.has_active_packet():
+		board.choose_target(index)
+		return
+
+	var correct: bool = board.is_correct_target(index)
+	_answer_feedback(index, correct)
+	if correct:
 		packet_in_flight = true
 		var destination := targets[index].position + Vector3(0, 0, 0.23)
 		var move := create_tween()
@@ -192,6 +198,20 @@ func _select_target(index: int) -> void:
 		reset_router_positions()
 
 	board.choose_target(index)
+
+
+func _answer_feedback(index: int, correct: bool) -> void:
+	var label: Label3D = targets[index].get_node("Label")
+	var colour := Color.GREEN if correct else Color.TOMATO
+	create_tween().tween_property(label, "modulate", Color.WHITE, FLIGHT_TIME).from(colour)
+
+	$AnswerSound.stream = preload("res://audio/correct.wav") if correct else preload("res://audio/wrong.wav")
+	$AnswerSound.play()
+
+	var controller := wand.get_picked_up_by_controller()
+	if controller and controller.tracker in [&"left_hand", &"right_hand"]:
+		controller.trigger_haptic_pulse("haptic", 0.0, 0.35, 0.06 if correct else 0.16, 0.0)
+
 
 func _physics_process(delta: float) -> void:
 	_update_pointers()
