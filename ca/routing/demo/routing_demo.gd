@@ -8,6 +8,8 @@ const FIST_POSE = preload("res://addons/hand_pose_detector/poses/fist.tres")
 const PINCH_POSE = preload("res://addons/hand_pose_detector/poses/index_pinch.tres")
 
 var packet_in_flight := false
+var controller_pointers: Array[XRToolsFunctionPointer] = []
+var hand_pointers: Array[XRToolsFunctionPointer] = []
 
 @export var router_speed: float = 0.1
 @export var router_stop_distance: float = 0.8
@@ -41,6 +43,7 @@ func _ready() -> void:
 	$Soundtrack.play()
 
 	if using_xr:
+		wand.action_pressed.connect(_on_wand_action)
 		volume_bar.pointer_event.connect(_volume_pointer)
 		$XROrigin3D/XRCamera3D.make_current()
 		$WorldAnchor.hide()
@@ -83,9 +86,19 @@ func _add_pointer(hand: StringName) -> void:
 	pointer.collision_mask = TARGET_LAYER
 	pointer.laser_length = XRToolsFunctionPointer.LaserLength.COLLIDE
 	pointer.enabled = controller.get_has_tracking_data()
-	controller.tracking_changed.connect(pointer.set_enabled)
 	controller.add_child(pointer)
+	controller_pointers.append(pointer)
 	
+	var grip_controller := XRController3D.new()
+
+	grip_controller.name = str(hand) + "_grip"
+	grip_controller.tracker = hand
+	grip_controller.pose = &"grip"
+	grip_controller.show_when_tracked = true
+
+	$XROrigin3D.add_child(grip_controller)
+
+	_add_pickup(grip_controller)
 
 
 func _update_targets() -> void:
@@ -136,8 +149,16 @@ func _volume_mouse(_camera, event, point, _normal, _shape) -> void:
 
 
 func _on_pointer(event: XRToolsPointerEvent, index: int) -> void:
-	if event.event_type == XRToolsPointerEvent.Type.PRESSED:
-		_select_target(index)
+
+	if event.event_type != XRToolsPointerEvent.Type.PRESSED:
+		return
+
+	# Routers must be selected using the wand
+	if board.has_active_packet():
+		return
+
+	# Normal menu interaction
+	_select_target(index)
 
 
 func _on_mouse(_camera: Node, event: InputEvent, _position: Vector3, _normal: Vector3, _shape: int, index: int) -> void:
@@ -162,6 +183,8 @@ func _select_target(index: int) -> void:
 	board.choose_target(index)
 
 func _physics_process(delta: float) -> void:
+	_update_pointers()
+
 	if not board.has_active_packet():
 		return
 
@@ -198,6 +221,7 @@ func _add_pickup(controller: XRController3D) -> void:
 	pickup.action_button_action = "trigger_click"
 
 	controller.add_child(pickup)
+
 
 func _add_hand_tracking(side: String) -> void:
 
@@ -242,6 +266,91 @@ func _add_hand_tracking(side: String) -> void:
 
 	# Reuse the same pickup functionality
 	_add_pickup(hand_controller)
+	
+	var pointer := POINTER.instantiate() as XRToolsFunctionPointer
+
+	pointer.distance = 4.0
+	pointer.collision_mask = TARGET_LAYER
+	pointer.active_button_action = "trigger_click"
+
+	pointer.laser_length = (XRToolsFunctionPointer.LaserLength.COLLIDE)
+
+	pointer.enabled = hand_controller.get_has_tracking_data()
+
+
+	hand_controller.add_child(pointer)
+	hand_pointers.append(pointer)
 
 	# Allow the free hand to fire the wand
-	# hand_controller.button_pressed.connect(_on_hand_button_pressed.bind(hand_controller))
+	hand_controller.button_pressed.connect(_on_hand_button_pressed.bind(hand_controller))
+
+
+func _on_wand_action(_object) -> void:
+	_fire_wand()
+
+func _on_hand_button_pressed(button: String, controller: XRController3D) -> void:
+
+	if button != "trigger_click":
+		return
+
+	if not wand.is_picked_up():
+		return
+
+	# Only use the free hand to fire
+	if wand.get_picked_up_by_controller() == controller:
+		return
+
+	# Only allow this gesture when a tracked hand holds the wand
+	var holder := wand.get_picked_up_by_controller()
+
+	if holder == null:
+		return
+
+	if not str(holder.tracker).begins_with("/user/hand_pose_controller/"):
+		return
+
+	_fire_wand()
+
+func _fire_wand() -> void:
+	if not wand.is_picked_up():
+		return
+
+	if not board.has_active_packet():
+		return
+
+	if packet_in_flight:
+		return
+
+	# Calculate the shooting direction
+	var start := muzzle.global_position
+	var direction := -muzzle.global_transform.basis.z.normalized()
+	var end := start + direction * 4.0
+
+	# Create a ray that only detects routing targets
+	var query := PhysicsRayQueryParameters3D.create(start, end, TARGET_LAYER)
+
+	query.exclude = [wand.get_rid()]
+
+	var space := get_world_3d().direct_space_state
+	var hit := space.intersect_ray(query)
+
+	if hit.is_empty():
+		return
+
+	# Check which router was hit
+	for i in targets.size():
+		if hit["collider"] == targets[i]:
+			_select_target(i)
+			return
+
+
+func _update_pointers() -> void:
+	for i in hand_pointers.size():
+		var hand_controller := hand_pointers[i].get_parent() as XRController3D
+		var physical_controller := controller_pointers[i].get_parent() as XRController3D
+
+		var using_controller := physical_controller.get_has_tracking_data()
+		var using_hand := hand_controller.get_has_tracking_data()
+
+		controller_pointers[i].enabled = using_controller
+		hand_pointers[i].enabled = using_hand and not using_controller
