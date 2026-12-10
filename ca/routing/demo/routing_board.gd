@@ -91,11 +91,11 @@ func _show_start(message: String = "") -> void:
 
 func _show_settings() -> void:
 	screen = Screen.SETTINGS
-	var current_theme := "Light" if light_mode else "Dark"
 	var switch_text := "Switch to Dark" if light_mode else "Switch to Light"
-	var help := "\n\nHow to play\nFind the packet's destination IP in the table. Pick the next hop on that row. If it shows a PC, choose that PC to deliver the packet."
-	help += "\n\nClick a box on your laptop. On Quest, point at it and pull the trigger."
-	_show_menu("Settings", "Theme: " + current_theme + help, switch_text, "Back")
+	var help := "On a laptop, click the router or PC."
+	help += "\n\nWith controllers, point and pull the trigger to select a menu button. Press grip near the wand to pick it up. Aim and pull the trigger."
+	help += "\n\nWith hands, pinch to select a button. Make a fist near the wand to grab it. Aim and pinch with your free hand."
+	_show_menu("Settings", help, switch_text, "Back")
 
 
 func _show_menu(title: String, description: String, left: String, right: String) -> void:
@@ -195,7 +195,8 @@ func _show_packet(feedback: String) -> void:
 	if delivered:
 		feedback += "\nRoute: " + " → ".join(packet.route)
 		if session.is_finished() and not timed_round:
-			feedback += "\n\nThe next rounds are timed. Choose the next hop before the routers reach you or you lose a life."
+			feedback += "\n\nYou get 12 seconds per hop and 3 lives each round. Each correct hop earns a point. Run out of time and you lose a life."
+			feedback += "\n\nLater rounds have longer routes and bigger tables."
 	%Feedback.text = feedback
 	%Feedback.visible = not feedback.is_empty()
 

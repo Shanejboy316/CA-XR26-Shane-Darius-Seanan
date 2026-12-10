@@ -47,6 +47,8 @@ func choose_next_hop(chosen_hop: String) -> String:
 		return "This packet has already arrived."
 
 	if not packet.try_forward(chosen_hop):
+		if guided:
+			return "Try again."
 		return _explain_route() + " Try again."
 
 	score += 1
@@ -73,7 +75,5 @@ func _explain_route() -> String:
 	if next_hop.is_empty():
 		return "%s has no route for %s." % [packet.current_device, packet.destination_ip]
 	if next_hop == packet.destination_ip:
-		return "%s's table shows that PC %s is directly connected." % [packet.current_device, next_hop]
-	return "%s's table says to send packets for %s to %s." % [
-		packet.current_device, packet.destination_ip, next_hop
-	]
+		return "PC %s is directly connected. Choose it to deliver the packet." % next_hop
+	return "Find %s in the table. The arrow points to %s." % [packet.destination_ip, next_hop]
