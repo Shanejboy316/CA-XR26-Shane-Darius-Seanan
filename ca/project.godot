@@ -33,6 +33,10 @@ XRToolsRumbleManager="*uid://by853dk86g1qw"
 
 settings/addon_root_folder="res://addons/debug_draw_3d"
 
+[editor]
+
+export/convert_text_resources_to_binary=false
+
 [editor_plugins]
 
 enabled=PackedStringArray()
