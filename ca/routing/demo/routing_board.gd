@@ -21,7 +21,11 @@ var screen := Screen.START
 var light_mode := false
 const MAX_LIVES := 3
 var lives := MAX_LIVES
-var timed_round := false
+var round_number := 0
+var previous_score := 0
+var timed_round: bool:
+	get:
+		return round_number > 0
 
 @onready var dark_theme: Theme = theme
 
@@ -139,7 +143,8 @@ func _start_level(index: int) -> void:
 		_show_start("Check the starting router, routing tables and destinations for this level.")
 		return
 
-	timed_round = false
+	round_number = 0
+	previous_score = 0
 	max_points = points
 	screen = Screen.LEVEL
 	session = SESSION.new(level)
@@ -167,15 +172,17 @@ func _show_packet(feedback: String) -> void:
 	%MenuSection.hide()
 	%Status.show()
 	%Packet.show()
-	var round_title := "Guided packet" if session.guided else "Your turn"
-	%Round.text = "%s · %s (%d/%d)" % [
-		session.level.title, round_title, session.packet_index + 1, session.level.destinations.size()
-	]
-	if session.is_finished():
-		%Round.text = session.level.title + " complete"
 	%Score.text = "Hops: %d/%d" % [session.score, max_points]
 	if timed_round:
-		%Score.text += " | Lives: %d/%d" % [lives, MAX_LIVES]
+		%Round.text = "Round %d" % round_number
+		%Score.text += " | Lives: %d/%d | Score: %d" % [lives, MAX_LIVES, total_score()]
+		if session.is_finished():
+			%Round.text += " complete"
+	else:
+		var title := "Guided packet" if session.guided else "Your turn"
+		%Round.text = "%s (%d/%d)" % [title, session.packet_index + 1, session.level.destinations.size()]
+		if session.is_finished():
+			%Round.text = "Tutorial complete"
 	%Time.visible = timed_round and has_active_packet()
 
 	%Current.text = _device_name(packet.current_device)
@@ -225,10 +232,15 @@ func _device_name(device: String) -> String:
 		return "PC " + device
 	return device
 
+func total_score() -> int:
+	return previous_score + session.score if timed_round else 0
+
+
 func _start_random_level() -> void:
 	var level := GENERATOR.generate_level()
 
-	timed_round = true
+	previous_score = total_score()
+	round_number += 1
 	max_points = level.max_points()
 	screen = Screen.LEVEL
 	session = SESSION.new(level)
@@ -243,6 +255,6 @@ func router_timeout() -> void:
 	lives -= 1
 
 	if lives <= 0:
-		_show_start("Game Over! You ran out of lives.")
+		_show_start("Game Over! Rounds completed: %d. Final score: %d." % [round_number - 1, total_score()])
 	else:
 		_show_packet("Too slow! You lost a life. Try again.")
