@@ -43,6 +43,11 @@ func _ready() -> void:
 	$Soundtrack.play()
 
 	if using_xr:
+		var passthrough := XRInterface.XR_ENV_BLEND_MODE_ALPHA_BLEND
+		if passthrough in xr.get_supported_environment_blend_modes() and xr.set_environment_blend_mode(passthrough):
+			get_viewport().transparent_bg = true
+			$floor.hide()
+
 		wand.action_pressed.connect(_on_wand_action)
 		volume_bar.pointer_event.connect(_volume_pointer)
 		$XROrigin3D/XRCamera3D.make_current()
