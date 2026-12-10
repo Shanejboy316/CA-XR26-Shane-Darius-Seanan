@@ -16,6 +16,7 @@ const GENERATOR = preload("res://routing/network_generator.gd")
 
 var session := SESSION.new()
 var choices: Array[String] = []
+var last_table := {}
 var max_points := 0
 var screen := Screen.START
 var light_mode := false
@@ -215,8 +216,10 @@ func _show_table() -> void:
 	for ip in table:
 		rows.append("%s  →  %s" % [ip, _device_name(table[ip])])
 	%Table.text = "\n".join(rows)
-	choices = session.get_choices()
-	choices.shuffle()
+	if table != last_table:
+		last_table = table
+		choices = session.get_choices()
+		choices.shuffle()
 
 func _set_options(left: String, right: String = "") -> void:
 	%LeftChoice.text = left
