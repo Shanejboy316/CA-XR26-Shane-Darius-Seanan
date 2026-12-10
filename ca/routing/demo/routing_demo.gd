@@ -55,6 +55,10 @@ func _ready() -> void:
 			xr.connect("pose_recentered", set_process.bind(true))
 	else:
 		volume_bar.input_event.connect(_volume_mouse)
+		$floor.hide()
+		$WorldAnchor.position.y = 1.6
+		$DesktopCamera.position = $WorldAnchor.position + Vector3(0, 0, 0.75)
+		$DesktopCamera.rotation_degrees.x = -9
 		$DesktopCamera.make_current()
 
 
