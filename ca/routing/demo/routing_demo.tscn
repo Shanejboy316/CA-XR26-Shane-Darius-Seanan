@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://bcxvnq76xbncx" path="res://addons/godot-xr-tools/objects/interactable_body.gd" id="3_target"]
 [ext_resource type="AudioStream" uid="uid://eff8kttv7t8s" path="res://audio/soundtrack.wav" id="4_music"]
 [ext_resource type="PackedScene" uid="uid://cirny4n65juyh" path="res://routing/demo/router_model.tscn" id="5_77f3k"]
+[ext_resource type="PackedScene" uid="uid://gyb570gg00wg" path="res://routing/pickable_wand.tscn" id="6_ja3oe"]
 
 [sub_resource type="Environment" id="WorldLighting"]
 resource_local_to_scene = true
@@ -53,6 +54,12 @@ albedo_color = Color(0.24, 0.27, 0.49, 1)
 
 [sub_resource type="BoxShape3D" id="VolumeShape"]
 size = Vector3(1.71, 0.2, 0.02)
+
+[sub_resource type="BoxMesh" id="BoxMesh_dxij8"]
+size = Vector3(6, 0.1, 6)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_6lc5d"]
+size = Vector3(6, 0.1, 6)
 
 [node name="RoutingDemo" type="Node3D" unique_id=819774465]
 script = ExtResource("1_demo")
@@ -146,3 +153,15 @@ script = ExtResource("3_target")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="WorldAnchor/VolumeBar" unique_id=764569026]
 shape = SubResource("VolumeShape")
+
+[node name="floor" type="StaticBody3D" parent="." unique_id=1844060748]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="floor" unique_id=54233597]
+mesh = SubResource("BoxMesh_dxij8")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="floor" unique_id=1859583988]
+shape = SubResource("BoxShape3D_6lc5d")
+
+[node name="PickableWand" parent="." unique_id=1453895234 instance=ExtResource("6_ja3oe")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0.2, -0.5)

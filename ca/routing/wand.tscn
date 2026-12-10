@@ -1,3 +1,45 @@
 [gd_scene format=3 uid="uid://cni27f1amdpe1"]
 
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6lc5d"]
+albedo_color = Color(0.13333334, 0.15686275, 0.19215687, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_dxij8"]
+top_radius = 0.1
+bottom_radius = 0.1
+height = 0.1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_q2ee1"]
+albedo_color = Color(0.39215687, 0.45490196, 0.54509807, 1)
+metallic = 0.7
+roughness = 0.3
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_tnpr2"]
+top_radius = 0.1
+bottom_radius = 0.1
+height = 0.2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dpcnq"]
+albedo_color = Color(0.13333334, 0.827451, 0.93333334, 1)
+emission_enabled = true
+emission = Color(0.13333334, 0.827451, 0.93333334, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_l6wr8"]
+radius = 0.1
+height = 0.2
+
 [node name="Wand" type="Node3D" unique_id=1743514308]
+
+[node name="Handle" type="MeshInstance3D" parent="." unique_id=786942756]
+transform = Transform3D(0.2, 0, 0, 0, -4.371139e-08, -0.2, 0, 1, -8.742278e-09, 0, 0, 0)
+material_override = SubResource("StandardMaterial3D_6lc5d")
+mesh = SubResource("CylinderMesh_dxij8")
+
+[node name="Barrel" type="MeshInstance3D" parent="." unique_id=753770662]
+transform = Transform3D(0.1, 0, 0, 0, -4.371139e-08, -0.1, 0, 1, -4.371139e-09, 0, 0, -0.1)
+material_override = SubResource("StandardMaterial3D_q2ee1")
+mesh = SubResource("CylinderMesh_tnpr2")
+
+[node name="Tip" type="MeshInstance3D" parent="." unique_id=2030145094]
+transform = Transform3D(0.1, 0, 0, 0, 0.1, 0, 0, 0, 0.1, 0, 0, -0.2)
+material_override = SubResource("StandardMaterial3D_dpcnq")
+mesh = SubResource("SphereMesh_l6wr8")

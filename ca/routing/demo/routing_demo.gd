@@ -1,8 +1,11 @@
 extends Node3D
 
 const POINTER = preload("res://addons/godot-xr-tools/functions/function_pointer.tscn")
+const PICKUP = preload("res://addons/godot-xr-tools/functions/function_pickup.tscn")
 const TARGET_LAYER := 1 << 20 # Godot physics layer 21.
 const FLIGHT_TIME := 0.45
+const FIST_POSE = preload("res://addons/hand_pose_detector/poses/fist.tres")
+const PINCH_POSE = preload("res://addons/hand_pose_detector/poses/index_pinch.tres")
 
 var packet_in_flight := false
 
@@ -17,6 +20,8 @@ var packet_in_flight := false
 @onready var room: Environment = $WorldEnvironment.environment
 @onready var dark_backdrop := room.background_color
 @onready var target_start_positions: Array[Vector3] = [targets[0].position, targets[1].position]
+@onready var wand: XRToolsPickable = $PickableWand
+@onready var muzzle: Marker3D = $PickableWand/Muzzle
 
 
 func _ready() -> void:
@@ -41,6 +46,8 @@ func _ready() -> void:
 		$WorldAnchor.hide()
 		_add_pointer(&"left_hand")
 		_add_pointer(&"right_hand")
+		_add_hand_tracking("left")
+		_add_hand_tracking("right")
 		if xr.has_signal("pose_recentered"):
 			xr.connect("pose_recentered", set_process.bind(true))
 	else:
@@ -78,6 +85,7 @@ func _add_pointer(hand: StringName) -> void:
 	pointer.enabled = controller.get_has_tracking_data()
 	controller.tracking_changed.connect(pointer.set_enabled)
 	controller.add_child(pointer)
+	
 
 
 func _update_targets() -> void:
@@ -179,3 +187,61 @@ func _physics_process(delta: float) -> void:
 func reset_router_positions() -> void:
 	for i in targets.size():
 		targets[i].position = target_start_positions[i]
+
+
+func _add_pickup(controller: XRController3D) -> void:
+	var pickup := PICKUP.instantiate() as XRToolsFunctionPickup
+
+	pickup.ranged_enable = false
+	pickup.grab_distance = 0.3
+	pickup.pickup_axis_action = "grip"
+	pickup.action_button_action = "trigger_click"
+
+	controller.add_child(pickup)
+
+func _add_hand_tracking(side: String) -> void:
+
+	# Convert a closed fist into a grip input
+	var grab_action := HandPoseAction.new()
+	grab_action.pose = FIST_POSE
+	grab_action.action_type = HandPoseAction.ActionType.FLOAT
+	grab_action.action_name = "grip"
+
+	# Convert a pinch into a trigger input
+	var fire_action := HandPoseAction.new()
+	fire_action.pose = PINCH_POSE
+	fire_action.action_type = HandPoseAction.ActionType.BOOL
+	fire_action.action_name = "trigger_click"
+
+	# Combine the gestures
+	var action_map := HandPoseActionMap.new()
+	action_map.actions.append(grab_action)
+	action_map.actions.append(fire_action)
+
+	# Create the hand pose detector
+	var detector := HandPoseController.new()
+	detector.name = side + "_hand_detector"
+
+	detector.hand_tracker_name = "/user/hand_tracker/" + side
+
+	detector.controller_tracker_name = ("/user/hand_pose_controller/" + side)
+
+	detector.controller_pose_type = HandPoseController.PoseType.GRIP
+	detector.controller_action_map = action_map
+
+	$XROrigin3D.add_child(detector)
+
+	# Create the virtual controller
+	var hand_controller := XRController3D.new()
+	hand_controller.name = side + "_tracked_hand"
+	hand_controller.tracker = detector.controller_tracker_name
+	hand_controller.pose = &"default"
+	hand_controller.show_when_tracked = true
+
+	$XROrigin3D.add_child(hand_controller)
+
+	# Reuse the same pickup functionality
+	_add_pickup(hand_controller)
+
+	# Allow the free hand to fire the wand
+	# hand_controller.button_pressed.connect(_on_hand_button_pressed.bind(hand_controller))

@@ -43,7 +43,7 @@ finger_tip=""
 
 [physics]
 
-3d/default_gravity=0.0
+3d/default_gravity=9.799999999999997
 
 [rendering]
 
