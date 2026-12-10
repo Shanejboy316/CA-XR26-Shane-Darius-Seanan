@@ -51,6 +51,8 @@ func _ready() -> void:
 			$floor.hide()
 
 		wand.action_pressed.connect(_on_wand_action)
+		wand.freeze = true
+		wand.dropped.connect(_place_wand.unbind(1))
 		volume_bar.pointer_event.connect(_volume_pointer)
 		$XROrigin3D/XRCamera3D.make_current()
 		$WorldAnchor.hide()
@@ -81,7 +83,13 @@ func _process(_delta: float) -> void:
 	$WorldAnchor.global_position = head_transform.origin
 	$WorldAnchor.global_rotation = Vector3(0, head_transform.basis.get_euler().y, 0)
 	$WorldAnchor.show()
+	_place_wand()
 	set_process(false)
+
+
+func _place_wand() -> void:
+	if not wand.is_picked_up():
+		wand.global_transform = $WorldAnchor.global_transform.translated_local(Vector3(0.3, -0.4, -0.5))
 
 
 func _add_pointer(hand: StringName) -> void:
@@ -139,7 +147,7 @@ func _update_targets() -> void:
 
 		# Adjust label position
 		if playing:
-			target.get_node("Label").position = Vector3(0, -0.2, 0.3)
+			target.get_node("Label").position = Vector3(0, -0.2, 0.22)
 		else:
 			target.get_node("Label").position = Vector3(0, 0, 0.125)
 
