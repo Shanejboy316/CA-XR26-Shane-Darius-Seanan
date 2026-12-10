@@ -16,12 +16,12 @@ const GENERATOR = preload("res://routing/network_generator.gd")
 
 var session := SESSION.new()
 var choices: Array[String] = []
-var level_index := 0
 var max_points := 0
 var screen := Screen.START
 var light_mode := false
 const MAX_LIVES := 3
 var lives := MAX_LIVES
+var timed_round := false
 
 @onready var dark_theme: Theme = theme
 
@@ -139,7 +139,7 @@ func _start_level(index: int) -> void:
 		_show_start("Check the starting router, routing tables and destinations for this level.")
 		return
 
-	level_index = index
+	timed_round = false
 	max_points = points
 	screen = Screen.LEVEL
 	session = SESSION.new(level)
@@ -173,11 +173,10 @@ func _show_packet(feedback: String) -> void:
 	]
 	if session.is_finished():
 		%Round.text = session.level.title + " complete"
-	%Score.text = "Hops: %d/%d | Lives: %d/%d" % [
-		session.score,
-		max_points,
-		lives,
-		MAX_LIVES]
+	%Score.text = "Hops: %d/%d" % [session.score, max_points]
+	if timed_round:
+		%Score.text += " | Lives: %d/%d" % [lives, MAX_LIVES]
+	%Time.visible = timed_round and has_active_packet()
 
 	%Current.text = _device_name(packet.current_device)
 	%Destination.text = packet.destination_ip
@@ -187,13 +186,14 @@ func _show_packet(feedback: String) -> void:
 	%Hint.visible = not %Hint.text.is_empty()
 	if delivered:
 		feedback += "\nRoute: " + " → ".join(packet.route)
+		if session.is_finished() and not timed_round:
+			feedback += "\n\nThe next rounds are timed. Choose the next hop before the routers reach you or you lose a life."
 	%Feedback.text = feedback
 	%Feedback.visible = not feedback.is_empty()
 
 	%TableSection.visible = not delivered
 	if session.is_finished():
-		var advance := "Next level" if level_index + 1 < levels.size() else "Play again"
-		_set_options(advance, "Main menu")
+		_set_options("Next round" if timed_round else "Start round", "Main menu")
 	elif delivered:
 		_set_options("Next packet")
 	else:
@@ -228,6 +228,7 @@ func _device_name(device: String) -> String:
 func _start_random_level() -> void:
 	var level := GENERATOR.generate_level()
 
+	timed_round = true
 	max_points = level.max_points()
 	screen = Screen.LEVEL
 	session = SESSION.new(level)
@@ -236,7 +237,7 @@ func _start_random_level() -> void:
 	_show_packet("")
 
 func router_timeout() -> void:
-	if not has_active_packet():
+	if not timed_round or not has_active_packet():
 		return
 
 	lives -= 1

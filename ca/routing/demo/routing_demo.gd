@@ -4,6 +4,7 @@ const POINTER = preload("res://addons/godot-xr-tools/functions/function_pointer.
 const PICKUP = preload("res://addons/godot-xr-tools/functions/function_pickup.tscn")
 const TARGET_LAYER := 1 << 20 # Godot physics layer 21.
 const FLIGHT_TIME := 0.45
+const HOP_TIME := 12.0
 const FIST_POSE = preload("res://addons/hand_pose_detector/poses/fist.tres")
 const PINCH_POSE = preload("res://addons/hand_pose_detector/poses/index_pinch.tres")
 
@@ -11,9 +12,10 @@ var packet_in_flight := false
 var controller_pointers: Array[XRToolsFunctionPointer] = []
 var hand_pointers: Array[XRToolsFunctionPointer] = []
 
-@export var router_speed: float = 0.1
-@export var router_stop_distance: float = 0.8
+var time_left := HOP_TIME
+@export var router_stop_distance: float = 1.2
 @onready var board = $WorldAnchor/BoardViewport/RoutingBoard
+@onready var clock: Label = board.get_node("%Time")
 @onready var volume: HSlider = board.get_node("%Volume")
 @onready var volume_bar = $WorldAnchor/VolumeBar
 @onready var targets: Array[StaticBody3D] = [$WorldAnchor/LeftTarget, $WorldAnchor/RightTarget]
@@ -187,14 +189,14 @@ func _select_target(index: int) -> void:
 		await move.finished
 		packet_marker.position = packet_start
 		packet_in_flight = false
+		reset_router_positions()
 
-	reset_router_positions()
 	board.choose_target(index)
 
 func _physics_process(delta: float) -> void:
 	_update_pointers()
 
-	if not board.has_active_packet():
+	if not board.timed_round or not board.has_active_packet():
 		return
 
 	if packet_in_flight:
@@ -203,20 +205,21 @@ func _physics_process(delta: float) -> void:
 	if not $WorldAnchor.is_visible_in_tree():
 		return
 
-	for target in targets:
-		if target.visible:
-			target.position.z = move_toward(
-			target.position.z,
-			-router_stop_distance,
-			router_speed * delta)
+	time_left -= delta
+	if time_left <= 0:
+		reset_router_positions()
+		board.router_timeout()
+		return
 
-			# Check if the router has reached the player
-			if target.position.z >= -router_stop_distance:
-				reset_router_positions()
-				board.router_timeout()
-				return
-				
+	clock.text = "%ds" % ceili(time_left)
+	var progress := 1.0 - time_left / HOP_TIME
+	for i in targets.size():
+		targets[i].position.z = lerpf(target_start_positions[i].z, -router_stop_distance, progress)
+
+
 func reset_router_positions() -> void:
+	time_left = HOP_TIME
+	clock.text = "%ds" % ceili(time_left)
 	for i in targets.size():
 		targets[i].position = target_start_positions[i]
 
