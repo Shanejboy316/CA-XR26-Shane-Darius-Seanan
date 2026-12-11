@@ -18,7 +18,7 @@ We kept a small network for the tutorial. After that you get random rounds with 
 
 ## How to play
 
-- On Quest, press grip to pick up the wand and use the trigger to send the packet. With hand tracking, make a fist to grab it and pinch with your free hand.
+- On Quest, press grip to pick up the wand and use the trigger to send the packet. With hand tracking, make a fist to grab it and pinch with your free hand. You can also aim briefly and flick the wand down to send a packet with either hand.
 - On a laptop, open [ca/project.godot](ca/project.godot) in Godot 4.7, press F5 and click the routers.
 
 ## How it works

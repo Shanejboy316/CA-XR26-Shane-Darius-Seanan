@@ -103,8 +103,9 @@ func _show_settings() -> void:
 	screen = Screen.SETTINGS
 	var switch_text := "Switch to Dark" if light_mode else "Switch to Light"
 	var help := "On a laptop, click the router or PC."
-	help += "\n\nWith controllers, point and pull the trigger to select a menu button. Press grip near the wand to pick it up. Aim and pull the trigger."
-	help += "\n\nWith hands, pinch to select a button. Make a fist near the wand to grab it. Aim and pinch with your free hand."
+	help += "\n\nWith controllers, point and pull the trigger for menus. Press grip to grab the wand and pull the trigger to shoot."
+	help += "\n\nWith hands, pinch for menus. Make a fist to grab the wand and pinch with your free hand to shoot."
+	help += "\n\nAim briefly, then flick the wand down to send a packet."
 	_show_menu("Settings", help, switch_text, "Back")
 
 

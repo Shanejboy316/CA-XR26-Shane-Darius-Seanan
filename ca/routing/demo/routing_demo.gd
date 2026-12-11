@@ -5,6 +5,9 @@ const PICKUP = preload("res://addons/godot-xr-tools/functions/function_pickup.ts
 const TARGET_LAYER := 1 << 20 # Godot physics layer 21.
 const FLIGHT_TIME := 0.45
 const HOP_TIME := 12.0
+const AIM_TOLERANCE := deg_to_rad(3.0)
+const FLICK_ANGLE := deg_to_rad(12.0)
+const FLICK_TIME := 0.14
 const FIST_POSE = preload("res://addons/hand_pose_detector/poses/fist.tres")
 const PINCH_POSE = preload("res://addons/hand_pose_detector/poses/index_pinch.tres")
 
@@ -12,6 +15,11 @@ var packet_in_flight := false
 var controller_pointers: Array[XRToolsFunctionPointer] = []
 var hand_pointers: Array[XRToolsFunctionPointer] = []
 var wand_laser: MeshInstance3D
+var flick_holder: XRController3D
+var flick_aim := Transform3D.IDENTITY
+var steady_direction := Vector3.FORWARD
+var steady_time := 0.0
+var flick_time := 0.0
 var last_selection_time: int = -300
 const SELECTION_COOLDOWN: int = 300
 
@@ -87,6 +95,7 @@ func _process(_delta: float) -> void:
 	$WorldAnchor.global_position = head_transform.origin
 	$WorldAnchor.global_rotation = Vector3(0, head_transform.basis.get_euler().y, 0)
 	$WorldAnchor.show()
+	flick_holder = null
 	_place_wand()
 	set_process(false)
 
@@ -234,6 +243,7 @@ func _answer_feedback(index: int, correct: bool) -> void:
 
 func _physics_process(delta: float) -> void:
 	_update_pointers()
+	_check_wrist_flick(delta)
 
 	if not board.timed_round or not board.has_active_packet():
 		return
@@ -362,7 +372,50 @@ func _on_hand_button_pressed(button: String, controller: XRController3D) -> void
 
 	_fire_wand()
 
-func _fire_wand() -> void:
+func _check_wrist_flick(delta: float) -> void:
+	var holder := wand.get_picked_up_by_controller()
+	if not holder or not holder.get_has_tracking_data() or holder.get_pose().tracking_confidence == XRPose.XR_TRACKING_CONFIDENCE_NONE:
+		flick_holder = null
+		return
+	if not board.has_active_packet() or packet_in_flight:
+		flick_holder = null
+		return
+
+	var aim := muzzle.global_transform
+	var direction := -aim.basis.z.normalized()
+	if holder != flick_holder:
+		flick_holder = holder
+		steady_direction = direction
+		flick_aim = aim
+		steady_time = 0.0
+		flick_time = 0.0
+		return
+
+	if steady_direction.angle_to(direction) <= AIM_TOLERANCE:
+		flick_aim = aim
+		steady_time += delta
+		flick_time = 0.0
+		return
+
+	var start_direction := -flick_aim.basis.z.normalized()
+	var turn := start_direction.angle_to(direction)
+	if steady_time < FLICK_TIME or (flick_time == 0.0 and turn >= FLICK_ANGLE):
+		flick_holder = null
+		return
+
+	flick_time += delta
+	if flick_time > FLICK_TIME:
+		flick_holder = null
+		return
+
+	var down := direction.angle_to(Vector3.UP) - start_direction.angle_to(Vector3.UP)
+	if down >= FLICK_ANGLE and down >= turn * 0.75:
+		# Use the aim from before the flick so the packet stays on target.
+		_fire_wand(flick_aim)
+		flick_holder = null
+
+
+func _fire_wand(aim: Transform3D = muzzle.global_transform) -> void:
 	if not wand.is_picked_up():
 		return
 
@@ -370,8 +423,8 @@ func _fire_wand() -> void:
 		return
 
 	# Calculate the shooting direction
-	var start := muzzle.global_position
-	var direction := -muzzle.global_transform.basis.z.normalized()
+	var start := aim.origin
+	var direction := -aim.basis.z.normalized()
 	var end := start + direction * 4.0
 
 	# Create a ray that only detects routing targets
