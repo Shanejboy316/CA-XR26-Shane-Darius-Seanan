@@ -1,6 +1,7 @@
 extends RefCounted
 
 const LEVEL = preload("res://routing/routing_level.gd")
+const AddressGroup = preload("res://routing/address_group.gd")
 
 static func generate_level(round_number: int) -> LEVEL:
 	var level := LEVEL.new()
@@ -20,14 +21,16 @@ static func generate_level(round_number: int) -> LEVEL:
 		rows = randi_range(4, 6)
 
 	var used_addresses: Array[String] = []
-	var destination := random_ip(used_addresses)
-	var other_destination := random_ip(used_addresses)
+	var groups := range(0, 256, AddressGroup.SIZE)
+	groups.shuffle()
+	var destination := random_pc(groups)
+	var other_destination := random_pc(groups)
 	var tables: Dictionary = {}
 
 	# Start at the two PCs and work back towards the first router.
 	var router := "Router " + random_ip(used_addresses)
 	var table := {destination: destination, other_destination: other_destination}
-	tables[router] = shuffle_rows(table)
+	tables[router] = make_table(table)
 
 	for i in range(hops - 1):
 		var next_hop := router
@@ -44,13 +47,13 @@ static func generate_level(round_number: int) -> LEVEL:
 			table[addresses[j]] = next_hop
 		var branch_pcs: Array[String] = []
 		while table.size() < rows:
-			var pc := random_ip(used_addresses)
+			var pc := random_pc(groups)
 			table[pc] = other_hop
 			branch_pcs.append(pc)
 		add_branch(other_hop, branch_pcs, tables, used_addresses)
 
 		router = "Router " + random_ip(used_addresses)
-		tables[router] = shuffle_rows(table)
+		tables[router] = make_table(table)
 
 	level.title = "Random Routing Level"
 	level.intro = "Deliver the packet to its destination."
@@ -73,23 +76,30 @@ static func add_branch(router: String, pcs: Array[String], tables: Dictionary, u
 			add_branch(hop, rest, tables, used_addresses)
 		for pc in rest:
 			table[pc] = hop
-	tables[router] = table
+	tables[router] = make_table(table)
 
 
-static func shuffle_rows(table: Dictionary) -> Dictionary:
-	var addresses := table.keys()
+static func make_table(hosts: Dictionary) -> Dictionary:
+	var addresses := hosts.keys()
 	addresses.shuffle()
-	var shuffled := {}
-	for ip in addresses:
-		shuffled[ip] = table[ip]
-	return shuffled
+	var table := {}
+	for ip: String in addresses:
+		var hop: String = hosts[ip]
+		var entry := ip if hop == ip else AddressGroup.for_ip(ip)
+		table[entry] = hop
+	return table
+
+
+static func random_pc(groups: Array) -> String:
+	var first: int = groups.pop_back()
+	return "10.0.0.%d" % (first + randi_range(1, AddressGroup.SIZE - 2))
 
 
 static func random_ip(used: Array[String]) -> String:
-	var address := "10.0.0.%d" % randi_range(2, 254)
+	var address := "10.0.1.%d" % randi_range(2, 254)
 
 	while address in used:
-		address = "10.0.0.%d" % randi_range(2, 254)
+		address = "10.0.1.%d" % randi_range(2, 254)
 
 	used.append(address)
 

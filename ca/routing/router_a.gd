@@ -1,11 +1,12 @@
 extends RefCounted
 
-# Destination IP -> next hop
+const AddressGroup = preload("res://routing/address_group.gd")
+
 const ROUTES: Dictionary = {
-	"10.0.0.20": "Router B",
-	"10.0.0.30": "Router C",
+	"10.0.0.16–23": "Router B",
+	"10.0.0.24–31": "Router C",
 }
 
 
 static func next_hop_for(destination_ip: String) -> String:
-	return ROUTES.get(destination_ip, "")
+	return ROUTES.get(AddressGroup.matching_entry(ROUTES, destination_ip), "")

@@ -2,6 +2,7 @@ extends Resource
 
 const Network = preload("res://routing/routing_network.gd")
 const Packet = preload("res://routing/packet.gd")
+const AddressGroup = preload("res://routing/address_group.gd")
 
 @export var title: String
 @export_multiline var intro: String
@@ -19,7 +20,7 @@ func choices_for(router: String) -> Array[String]:
 	var choices: Array[String] = []
 	var table := table_for(router)
 	for ip in table:
-		if not ip is String or not ip.is_valid_ip_address():
+		if not ip is String or not (ip.is_valid_ip_address() or AddressGroup.is_group(ip)):
 			return []
 		var hop = table[ip]
 		if not hop is String or hop.strip_edges().is_empty():

@@ -3,6 +3,7 @@ extends RefCounted
 const PACKET = preload("res://routing/packet.gd")
 const LEVEL = preload("res://routing/routing_level.gd")
 const LEVEL_ONE = preload("res://routing/levels/level_1.tres")
+const AddressGroup = preload("res://routing/address_group.gd")
 
 var level: LEVEL
 var packet: PACKET
@@ -76,4 +77,7 @@ func _explain_route() -> String:
 		return "%s has no route for %s." % [packet.current_device, packet.destination_ip]
 	if next_hop == packet.destination_ip:
 		return "PC %s is directly connected. Choose it to deliver the packet." % next_hop
+	var entry := AddressGroup.matching_entry(get_table(), packet.destination_ip)
+	if entry != packet.destination_ip:
+		return "%s is in %s. Send it to %s." % [packet.destination_ip, entry, next_hop]
 	return "Find %s in the table. The arrow points to %s." % [packet.destination_ip, next_hop]

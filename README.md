@@ -8,7 +8,7 @@ We made an educational XR game based on packet routing from Data Communications.
 
 ## How it teaches
 
-The aim is to understand the difference between the destination and the next hop. For example, the first packet is going to 10.0.0.20, but at Router A you need to pick Router B to get there.
+The aim is to understand the difference between the destination and the next hop. You work out which address range the packet belongs to and send it to the router on that row. At the last hop you pick the PC with the exact destination IP.
 
 The first packet has hints. Then you try a different destination on your own. If you get it wrong, the game explains which entry to follow and lets you try again.
 
@@ -25,11 +25,11 @@ We kept a small network for the tutorial. After that you get random rounds with 
 
 These are from the laptop version.
 
-The first packet is going to `10.0.0.20`. Router A's table tells you to send it to Router B.
+The first packet is going to `10.0.0.20`. The last number, 20, is between 16 and 23, so Router B is the next hop.
 
 ![Guided packet at Router A](screenshots/tutorial.png)
 
-A wrong hop costs a life in a timed round. The board shows which entry to follow on your next try.
+A wrong hop costs a life in a timed round. The board shows which range the destination falls in.
 
 ![Routing table and feedback after a wrong hop](screenshots/wrong-hop.png)
 

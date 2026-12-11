@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_level")
 title = "Tutorial"
-intro = "Get the packet to the right PC. Find its destination IP in the table and follow the arrow. That's your next hop.\n\nTry two packets at your own pace. The first one has hints.\n\nOn Quest, pick up the wand to play. See Settings for controls."
+intro = "Get the packet to the right PC. Find the range that contains its destination IP, then send it to the router on that row.\n\nTry two packets at your own pace. The first one has hints.\n\nOn Quest, pick up the wand to play. See Settings for controls."
 start_router = "Router A"
 destinations = Array[String](["10.0.0.20", "10.0.0.30"])
 guided_first_packet = true
