@@ -53,6 +53,10 @@ func has_active_packet() -> bool:
 	return screen == Screen.LEVEL and not session.packet.is_delivered()
 
 
+func is_pc_target(index: int) -> bool:
+	return has_active_packet() and index >= 0 and index < choices.size() and choices[index].is_valid_ip_address()
+
+
 func is_correct_target(index: int) -> bool:
 	if not has_active_packet():
 		return false

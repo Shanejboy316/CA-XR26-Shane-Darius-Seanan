@@ -1,0 +1,153 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="Case"]
+albedo_color = Color(0.115, 0.145, 0.2, 1)
+
+[sub_resource type="StandardMaterial3D" id="Bezel"]
+albedo_color = Color(0.055, 0.065, 0.09, 1)
+
+[sub_resource type="StandardMaterial3D" id="Metal"]
+albedo_color = Color(0.33, 0.39, 0.45, 1)
+
+[sub_resource type="StandardMaterial3D" id="Screen"]
+albedo_color = Color(0.024, 0.2, 0.27, 1)
+emission_enabled = true
+emission = Color(0.024, 0.2, 0.27, 1)
+emission_energy_multiplier = 0.12
+
+[sub_resource type="StandardMaterial3D" id="Cyan"]
+albedo_color = Color(0.12, 0.7, 0.83, 1)
+emission_enabled = true
+emission = Color(0.12, 0.7, 0.83, 1)
+emission_energy_multiplier = 0.3
+
+[sub_resource type="StandardMaterial3D" id="Green"]
+albedo_color = Color(0.18, 0.79, 0.42, 1)
+emission_enabled = true
+emission = Color(0.18, 0.79, 0.42, 1)
+emission_energy_multiplier = 0.3
+
+[sub_resource type="BoxMesh" id="Part"]
+size = Vector3(1, 1, 1)
+
+[node name="PCModel" type="Node3D"]
+
+[node name="MonitorBezel" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.44, 0, 0, 0, 0.29, 0, 0, 0, 0.085, -0.095, 0.105, -0.075)
+mesh = SubResource("Part")
+material_override = SubResource("Case")
+
+[node name="Display" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.401, 0, 0, 0, 0.241, 0, 0, 0, 0.012, -0.095, 0.111, -0.03)
+mesh = SubResource("Part")
+material_override = SubResource("Screen")
+
+[node name="DisplayTopLine" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.337, 0, 0, 0, 0.009, 0, 0, 0, 0.004, -0.095, 0.186, -0.023)
+mesh = SubResource("Part")
+material_override = SubResource("Cyan")
+
+[node name="DisplayLineOne" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.214, 0, 0, 0, 0.008, 0, 0, 0, 0.004, -0.156, 0.135, -0.023)
+mesh = SubResource("Part")
+material_override = SubResource("Cyan")
+
+[node name="DisplayLineTwo" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.14, 0, 0, 0, 0.008, 0, 0, 0, 0.004, -0.193, 0.104, -0.023)
+mesh = SubResource("Part")
+material_override = SubResource("Cyan")
+
+[node name="DisplayPrompt" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.055, 0, 0, 0, 0.008, 0, 0, 0, 0.004, -0.235, 0.071, -0.023)
+mesh = SubResource("Part")
+material_override = SubResource("Green")
+
+[node name="MonitorLight" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.015, 0, 0, 0, 0.007, 0, 0, 0, 0.008, 0.083, -0.031, -0.03)
+mesh = SubResource("Part")
+material_override = SubResource("Green")
+
+[node name="Stand" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.067, 0, 0, 0, 0.09, 0, 0, 0, 0.055, -0.095, -0.078, -0.08)
+mesh = SubResource("Part")
+material_override = SubResource("Metal")
+
+[node name="StandBase" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.225, 0, 0, 0, 0.024, 0, 0, 0, 0.145, -0.095, -0.125, -0.067)
+mesh = SubResource("Part")
+material_override = SubResource("Bezel")
+
+[node name="Tower" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.169, 0, 0, 0, 0.342, 0, 0, 0, 0.245, 0.234, 0.034, -0.043)
+mesh = SubResource("Part")
+material_override = SubResource("Case")
+
+[node name="TowerFace" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.148, 0, 0, 0, 0.318, 0, 0, 0, 0.018, 0.234, 0.034, 0.084)
+mesh = SubResource("Part")
+material_override = SubResource("Bezel")
+
+[node name="PowerButton" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.042, 0, 0, 0, 0.042, 0, 0, 0, 0.012, 0.234, 0.125, 0.098)
+mesh = SubResource("Part")
+material_override = SubResource("Metal")
+
+[node name="PowerLight" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.018, 0, 0, 0, 0.018, 0, 0, 0, 0.006, 0.234, 0.125, 0.106)
+mesh = SubResource("Part")
+material_override = SubResource("Cyan")
+
+[node name="DriveLight" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.018, 0, 0, 0, 0.008, 0, 0, 0, 0.009, 0.234, 0.072, 0.097)
+mesh = SubResource("Part")
+material_override = SubResource("Green")
+
+[node name="VentUpper" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.093, 0, 0, 0, 0.008, 0, 0, 0, 0.005, 0.234, -0.025, 0.095)
+mesh = SubResource("Part")
+material_override = SubResource("Metal")
+
+[node name="VentMiddle" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.093, 0, 0, 0, 0.008, 0, 0, 0, 0.005, 0.234, -0.043, 0.095)
+mesh = SubResource("Part")
+material_override = SubResource("Metal")
+
+[node name="VentLower" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.093, 0, 0, 0, 0.008, 0, 0, 0, 0.005, 0.234, -0.061, 0.095)
+mesh = SubResource("Part")
+material_override = SubResource("Metal")
+
+[node name="Keyboard" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.366, 0, 0, 0, 0.025, 0, 0, 0, 0.113, -0.114, -0.125, 0.137)
+mesh = SubResource("Part")
+material_override = SubResource("Bezel")
+
+[node name="KeyRowOne" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.322, 0, 0, 0, 0.013, 0, 0, 0, 0.013, -0.114, -0.108, 0.104)
+mesh = SubResource("Part")
+material_override = SubResource("Metal")
+
+[node name="KeyRowTwo" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.322, 0, 0, 0, 0.013, 0, 0, 0, 0.013, -0.114, -0.108, 0.129)
+mesh = SubResource("Part")
+material_override = SubResource("Metal")
+
+[node name="KeyRowThree" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.322, 0, 0, 0, 0.013, 0, 0, 0, 0.013, -0.114, -0.108, 0.154)
+mesh = SubResource("Part")
+material_override = SubResource("Metal")
+
+[node name="SpaceBar" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.136, 0, 0, 0, 0.013, 0, 0, 0, 0.011, -0.114, -0.108, 0.177)
+mesh = SubResource("Part")
+material_override = SubResource("Metal")
+
+[node name="Mouse" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.075, 0, 0, 0, 0.036, 0, 0, 0, 0.087, 0.147, -0.119, 0.153)
+mesh = SubResource("Part")
+material_override = SubResource("Case")
+
+[node name="MouseWheel" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.014, 0, 0, 0, 0.013, 0, 0, 0, 0.021, 0.147, -0.097, 0.149)
+mesh = SubResource("Part")
+material_override = SubResource("Metal")

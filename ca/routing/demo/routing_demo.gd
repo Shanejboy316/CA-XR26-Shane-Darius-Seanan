@@ -143,13 +143,16 @@ func _update_targets() -> void:
 		target.visible = not caption.is_empty()
 		target.collision_layer = TARGET_LAYER if target.visible else 0
 
-		# Show routers during gameplay
-		target.get_node("RouterModel").visible = playing
-
-		# Show rectangular buttons during menus
+		var is_pc: bool = board.is_pc_target(i)
+		target.get_node("PCModel").visible = is_pc
+		target.get_node("RouterModel").visible = playing and not is_pc
 		target.get_node("Mesh").visible = not playing
 
-		# Adjust label position
+		# Keep the existing selectable body while matching the visible geometry.
+		target.get_node("CollisionShape3D").set_deferred("disabled", playing)
+		target.get_node("RouterCollision").set_deferred("disabled", not playing or is_pc)
+		target.get_node("PCCollision").set_deferred("disabled", not is_pc)
+
 		if playing:
 			target.get_node("Label").position = Vector3(0, -0.2, 0.22)
 		else:
