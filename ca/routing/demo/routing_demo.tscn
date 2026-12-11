@@ -67,7 +67,7 @@ script = ExtResource("1_demo")
 [node name="Soundtrack" type="AudioStreamPlayer" parent="." unique_id=965947001]
 stream = ExtResource("4_music")
 
-[node name="AnswerSound" type="AudioStreamPlayer" parent="."]
+[node name="AnswerSound" type="AudioStreamPlayer" parent="." unique_id=1992745634]
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=442670217]
 environment = SubResource("WorldLighting")

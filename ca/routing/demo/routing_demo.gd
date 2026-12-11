@@ -11,6 +11,9 @@ const PINCH_POSE = preload("res://addons/hand_pose_detector/poses/index_pinch.tr
 var packet_in_flight := false
 var controller_pointers: Array[XRToolsFunctionPointer] = []
 var hand_pointers: Array[XRToolsFunctionPointer] = []
+var wand_laser: MeshInstance3D
+var last_selection_time: int = -300
+const SELECTION_COOLDOWN: int = 300
 
 var time_left := HOP_TIME
 @export var router_stop_distance: float = 1.2
@@ -29,6 +32,11 @@ var time_left := HOP_TIME
 
 
 func _ready() -> void:
+	_add_pointer(&"left_hand")
+	_add_pointer(&"right_hand")
+	_add_hand_tracking("left")
+	_add_hand_tracking("right")
+	_create_wand_laser()
 	var xr := XRServer.primary_interface
 	var using_xr := xr != null and xr.is_initialized()
 	get_viewport().use_xr = using_xr
@@ -168,15 +176,12 @@ func _volume_mouse(_camera, event, point, _normal, _shape) -> void:
 
 
 func _on_pointer(event: XRToolsPointerEvent, index: int) -> void:
-
 	if event.event_type != XRToolsPointerEvent.Type.PRESSED:
 		return
 
-	# Routers must be selected using the wand
 	if board.has_active_packet():
 		return
 
-	# Normal menu interaction
 	_select_target(index)
 
 
@@ -186,6 +191,13 @@ func _on_mouse(_camera: Node, event: InputEvent, _position: Vector3, _normal: Ve
 
 
 func _select_target(index: int) -> void:
+	var current_time := Time.get_ticks_msec()
+
+	if current_time - last_selection_time < SELECTION_COOLDOWN:
+		return
+
+	last_selection_time = current_time
+	
 	if packet_in_flight or not targets[index].is_visible_in_tree():
 		return
 
@@ -290,7 +302,7 @@ func _add_hand_tracking(side: String) -> void:
 
 	detector.controller_tracker_name = ("/user/hand_pose_controller/" + side)
 
-	detector.controller_pose_type = HandPoseController.PoseType.GRIP
+	detector.controller_pose_type = HandPoseController.PoseType.AIM
 	detector.controller_action_map = action_map
 
 	$XROrigin3D.add_child(detector)
@@ -355,9 +367,6 @@ func _fire_wand() -> void:
 	if not wand.is_picked_up():
 		return
 
-	if not board.has_active_packet():
-		return
-
 	if packet_in_flight:
 		return
 
@@ -369,6 +378,8 @@ func _fire_wand() -> void:
 	# Create a ray that only detects routing targets
 	var query := PhysicsRayQueryParameters3D.create(start, end, TARGET_LAYER)
 
+	query.collide_with_areas = true
+	query.collide_with_bodies = true
 	query.exclude = [wand.get_rid()]
 
 	var space := get_world_3d().direct_space_state
@@ -385,12 +396,43 @@ func _fire_wand() -> void:
 
 
 func _update_pointers() -> void:
-	for i in hand_pointers.size():
+	var holding_wand := wand.is_picked_up()
+
+	for i in range(min(hand_pointers.size(), controller_pointers.size())):
 		var hand_controller := hand_pointers[i].get_parent() as XRController3D
 		var physical_controller := controller_pointers[i].get_parent() as XRController3D
 
 		var using_controller := physical_controller.get_has_tracking_data()
 		var using_hand := hand_controller.get_has_tracking_data()
 
-		controller_pointers[i].enabled = using_controller
-		hand_pointers[i].enabled = using_hand and not using_controller
+		var show_controller := using_controller and not holding_wand
+		var show_hand := using_hand and not using_controller and not holding_wand
+
+		controller_pointers[i].enabled = show_controller
+		controller_pointers[i].visible = show_controller
+
+		hand_pointers[i].enabled = show_hand
+		hand_pointers[i].visible = show_hand
+
+	if is_instance_valid(wand_laser):
+		wand_laser.visible = holding_wand
+
+
+func _create_wand_laser() -> void:
+	wand_laser = MeshInstance3D.new()
+
+	var laser_mesh := BoxMesh.new()
+	laser_mesh.size = Vector3(0.005, 0.005, 4.0)
+	wand_laser.mesh = laser_mesh
+
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color.RED
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.emission_enabled = true
+	material.emission = Color.RED
+
+	wand_laser.material_override = material
+
+	muzzle.add_child(wand_laser)
+	wand_laser.position = Vector3(0, 0, -2.0)
+	wand_laser.hide()
