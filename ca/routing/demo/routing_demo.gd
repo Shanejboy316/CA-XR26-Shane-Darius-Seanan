@@ -32,10 +32,6 @@ var time_left := HOP_TIME
 
 
 func _ready() -> void:
-	_add_pointer(&"left_hand")
-	_add_pointer(&"right_hand")
-	_add_hand_tracking("left")
-	_add_hand_tracking("right")
 	_create_wand_laser()
 	var xr := XRServer.primary_interface
 	var using_xr := xr != null and xr.is_initialized()
@@ -386,6 +382,11 @@ func _fire_wand() -> void:
 	var hit := space.intersect_ray(query)
 
 	if hit.is_empty():
+		return
+		
+	# Check if the volume slider was hit
+	if hit["collider"] == volume_bar:
+		_set_volume_at(hit["position"])
 		return
 
 	# Check which router was hit
