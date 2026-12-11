@@ -14,12 +14,28 @@ The first packet has hints. Then you try a different destination on your own. If
 
 ## Scope
 
-We kept a small network for the tutorial. After that you get random rounds with longer routes and bigger tables. You have 12 seconds per hop, 3 lives per round and get a point for each correct hop.
+We kept a small network for the tutorial. After that you get random rounds with longer routes and bigger tables. You have 12 seconds per hop and 3 lives per round. Each correct hop earns a point. A wrong hop or a timeout costs a life.
 
 ## How to play
 
-- On Quest, press grip to pick up the wand and use the trigger to send the packet. With hand tracking, make a fist to grab it and pinch with your free hand. You can also aim briefly and flick the wand down to send a packet with either hand.
+- On Quest, grab the wand with the grip button or make a fist near it with either hand. Aim until the laser turns green, then flick your wrist down to select a button or send a packet. You can also use the trigger or pinch with your free hand. To put the wand down with bare hands, point it at the floor and hold your palm open.
 - On a laptop, open [ca/project.godot](ca/project.godot) in Godot 4.7, press F5 and click the routers.
+
+## Screenshots
+
+These are from the laptop version.
+
+The first packet is going to `10.0.0.20`. Router A's table tells you to send it to Router B.
+
+![Guided packet at Router A](screenshots/tutorial.png)
+
+A wrong hop costs a life in a timed round. The board shows which entry to follow on your next try.
+
+![Routing table and feedback after a wrong hop](screenshots/wrong-hop.png)
+
+At the last router, pick the PC that matches the packet's destination.
+
+![The two PCs at the last hop](screenshots/pc-hop.png)
 
 ## How it works
 

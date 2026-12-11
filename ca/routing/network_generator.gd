@@ -42,8 +42,12 @@ static func generate_level(round_number: int) -> LEVEL:
 		extra = mini(extra, addresses.size())
 		for j in range(extra):
 			table[addresses[j]] = next_hop
+		var branch_pcs: Array[String] = []
 		while table.size() < rows:
-			table[random_ip(used_addresses)] = other_hop
+			var pc := random_ip(used_addresses)
+			table[pc] = other_hop
+			branch_pcs.append(pc)
+		add_branch(other_hop, branch_pcs, tables, used_addresses)
 
 		router = "Router " + random_ip(used_addresses)
 		tables[router] = shuffle_rows(table)
@@ -56,6 +60,20 @@ static func generate_level(round_number: int) -> LEVEL:
 	level.guided_first_packet = false
 
 	return level
+
+
+static func add_branch(router: String, pcs: Array[String], tables: Dictionary, used_addresses: Array[String]) -> void:
+	var table := {}
+	table[pcs[0]] = pcs[0]
+	if pcs.size() > 1:
+		var rest: Array[String] = pcs.slice(1)
+		var hop := rest[0]
+		if rest.size() > 1:
+			hop = "Router " + random_ip(used_addresses)
+			add_branch(hop, rest, tables, used_addresses)
+		for pc in rest:
+			table[pc] = hop
+	tables[router] = table
 
 
 static func shuffle_rows(table: Dictionary) -> Dictionary:

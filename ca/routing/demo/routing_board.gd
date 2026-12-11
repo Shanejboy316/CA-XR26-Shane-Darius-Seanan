@@ -1,6 +1,7 @@
 extends Panel
 
 signal board_updated
+signal life_lost
 
 enum Screen {START, SETTINGS, LEVEL, GAME_OVER}
 
@@ -103,9 +104,9 @@ func _show_settings() -> void:
 	screen = Screen.SETTINGS
 	var switch_text := "Switch to Dark" if light_mode else "Switch to Light"
 	var help := "On a laptop, click the router or PC."
-	help += "\n\nWith controllers, point and pull the trigger for menus. Press grip to grab the wand and pull the trigger to shoot."
-	help += "\n\nWith hands, pinch for menus. Make a fist to grab the wand and pinch with your free hand to shoot."
-	help += "\n\nAim briefly, then flick the wand down to send a packet."
+	help += "\n\nControllers: grip to grab the wand, trigger to select."
+	help += "\n\nHands: pinch for menus. Make a fist near the wand to grab it. To drop it, point at the floor and hold your hand open."
+	help += "\n\nAim until the laser turns green. Flick your wrist down to cast, or pinch with your free hand."
 	_show_menu("Settings", help, switch_text, "Back")
 
 
@@ -166,7 +167,12 @@ func _start_level(index: int) -> void:
 
 func _choose_in_level(index: int) -> void:
 	if not session.packet.is_delivered():
-		_show_packet(session.choose_next_hop(choices[index]))
+		var wrong_hop := timed_round and not is_correct_target(index)
+		var feedback := session.choose_next_hop(choices[index])
+		if wrong_hop:
+			_lose_life(feedback)
+		else:
+			_show_packet(feedback)
 
 	elif session.is_finished():
 		if index == 0:
@@ -206,7 +212,7 @@ func _show_packet(feedback: String) -> void:
 	if delivered:
 		feedback += "\nRoute: " + " → ".join(packet.route)
 		if session.is_finished() and not timed_round:
-			feedback += "\n\nYou get 12 seconds per hop and 3 lives each round. Each correct hop earns a point. Run out of time and you lose a life."
+			feedback += "\n\nYou get 12 seconds per hop and 3 lives each round. A correct hop earns a point. A wrong hop or a timeout costs a life."
 			feedback += "\n\nLater rounds have longer routes and bigger tables."
 	%Feedback.text = feedback
 	%Feedback.visible = not feedback.is_empty()
@@ -263,15 +269,19 @@ func _start_random_level() -> void:
 	_show_packet("")
 
 func router_timeout() -> void:
-	if not timed_round or not has_active_packet():
-		return
+	if timed_round and has_active_packet():
+		_lose_life("Time ran out. Try again.")
 
+
+func _lose_life(feedback: String) -> void:
 	lives -= 1
+	life_lost.emit()
 
 	if lives <= 0:
 		screen = Screen.GAME_OVER
-		var result := "Rounds completed: %d\nFinal score: %d" % [round_number - 1, total_score()]
+		var result := feedback.trim_suffix(" Try again.")
+		result += "\n\nRounds completed: %d\nFinal score: %d" % [round_number - 1, total_score()]
 		result += "\n\nPlay again to start from round 1."
 		_show_menu("Game Over", result, "Play again", "Main menu")
 	else:
-		_show_packet("Too slow! You lost a life. Try again.")
+		_show_packet("You lost a life. " + feedback)

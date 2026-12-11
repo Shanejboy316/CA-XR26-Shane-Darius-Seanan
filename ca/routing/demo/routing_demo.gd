@@ -2,24 +2,28 @@ extends Node3D
 
 const POINTER = preload("res://addons/godot-xr-tools/functions/function_pointer.tscn")
 const PICKUP = preload("res://addons/godot-xr-tools/functions/function_pickup.tscn")
+const HandWandPickup = preload("res://routing/hand_wand_pickup.gd")
 const TARGET_LAYER := 1 << 20 # Godot physics layer 21.
 const FLIGHT_TIME := 0.45
 const HOP_TIME := 12.0
-const AIM_TOLERANCE := deg_to_rad(3.0)
-const FLICK_ANGLE := deg_to_rad(12.0)
-const FLICK_TIME := 0.14
+const CAST_WINDOW := 0.09
+const CAST_ANGLE := deg_to_rad(9.0)
+const CAST_REACH := 0.055
+const WAND_RANGE := 4.0
 const FIST_POSE = preload("res://addons/hand_pose_detector/poses/fist.tres")
 const PINCH_POSE = preload("res://addons/hand_pose_detector/poses/index_pinch.tres")
+const OPEN_PALM = preload("res://routing/open_palm.tres")
 
 var packet_in_flight := false
 var controller_pointers: Array[XRToolsFunctionPointer] = []
 var hand_pointers: Array[XRToolsFunctionPointer] = []
 var wand_laser: MeshInstance3D
 var flick_holder: XRController3D
-var flick_aim := Transform3D.IDENTITY
-var steady_direction := Vector3.FORWARD
-var steady_time := 0.0
-var flick_time := 0.0
+var recent_direction := Vector3.FORWARD
+var recent_position := Vector3.ZERO
+var recent_hit := {}
+var hit_grace := 0.0
+var cast_pause := 0.0
 var last_selection_time: int = -300
 const SELECTION_COOLDOWN: int = 300
 
@@ -53,6 +57,7 @@ func _ready() -> void:
 		else:
 			targets[i].input_event.connect(_on_mouse.bind(i))
 	board.board_updated.connect(_update_targets)
+	board.life_lost.connect(reset_router_positions)
 	_update_targets()
 	$Soundtrack.play()
 
@@ -130,10 +135,12 @@ func _add_pointer(hand: StringName) -> void:
 
 	$XROrigin3D.add_child(grip_controller)
 
-	_add_pickup(grip_controller)
+	_add_pickup(grip_controller, PICKUP.instantiate())
 
 
 func _update_targets() -> void:
+	if recent_hit.get("collider") != volume_bar or not volume.is_visible_in_tree():
+		recent_hit.clear()
 	$Soundtrack.volume_linear = volume.value / 100.0
 	volume_bar.collision_layer = TARGET_LAYER if volume.is_visible_in_tree() else 0
 	room.background_color = Color("#d7e3e8") if board.light_mode else dark_backdrop
@@ -256,7 +263,7 @@ func _physics_process(delta: float) -> void:
 
 	time_left -= delta
 	if time_left <= 0:
-		reset_router_positions()
+		last_selection_time = Time.get_ticks_msec()
 		board.router_timeout()
 		return
 
@@ -273,11 +280,10 @@ func reset_router_positions() -> void:
 		targets[i].position = target_start_positions[i]
 
 
-func _add_pickup(controller: XRController3D) -> void:
-	var pickup := PICKUP.instantiate() as XRToolsFunctionPickup
-
+func _add_pickup(controller: XRController3D, pickup: XRToolsFunctionPickup) -> void:
+	pickup.name = "FunctionPickup"
 	pickup.ranged_enable = false
-	pickup.grab_distance = 0.3
+	pickup.grab_distance = 0.45 if pickup is HandWandPickup else 0.3
 	pickup.pickup_axis_action = "grip"
 	pickup.action_button_action = "trigger_click"
 
@@ -298,10 +304,15 @@ func _add_hand_tracking(side: String) -> void:
 	fire_action.action_type = HandPoseAction.ActionType.BOOL
 	fire_action.action_name = "trigger_click"
 
-	# Combine the gestures
+	var release_action := HandPoseAction.new()
+	release_action.pose = OPEN_PALM
+	release_action.action_type = HandPoseAction.ActionType.BOOL
+	release_action.action_name = "release_wand"
+
 	var action_map := HandPoseActionMap.new()
 	action_map.actions.append(grab_action)
 	action_map.actions.append(fire_action)
+	action_map.actions.append(release_action)
 
 	# Create the hand pose detector
 	var detector := HandPoseController.new()
@@ -315,6 +326,7 @@ func _add_hand_tracking(side: String) -> void:
 	detector.controller_action_map = action_map
 
 	$XROrigin3D.add_child(detector)
+	detector.hand_tracker = XRServer.get_tracker(detector.hand_tracker_name) as XRHandTracker
 
 	# Create the virtual controller
 	var hand_controller := XRController3D.new()
@@ -325,8 +337,9 @@ func _add_hand_tracking(side: String) -> void:
 
 	$XROrigin3D.add_child(hand_controller)
 
-	# Reuse the same pickup functionality
-	_add_pickup(hand_controller)
+	var hand_pickup := HandWandPickup.new()
+	hand_pickup.hand_tracker_name = detector.hand_tracker_name
+	_add_pickup(hand_controller, hand_pickup)
 	
 	var pointer := POINTER.instantiate() as XRToolsFunctionPointer
 
@@ -372,76 +385,80 @@ func _on_hand_button_pressed(button: String, controller: XRController3D) -> void
 
 	_fire_wand()
 
+
+func _can_aim_wand(holder: XRController3D) -> bool:
+	if not holder or not holder.get_has_tracking_data() or not $WorldAnchor.visible:
+		return false
+	if holder.get_pose().tracking_confidence == XRPose.XR_TRACKING_CONFIDENCE_NONE:
+		return false
+	var hand_pickup := holder.get_node_or_null("FunctionPickup") as HandWandPickup
+	return not hand_pickup or hand_pickup.is_palm_tracked()
+
+
 func _check_wrist_flick(delta: float) -> void:
 	var holder := wand.get_picked_up_by_controller()
-	if not holder or not holder.get_has_tracking_data() or holder.get_pose().tracking_confidence == XRPose.XR_TRACKING_CONFIDENCE_NONE:
+	if not _can_aim_wand(holder):
 		flick_holder = null
-		return
-	if not board.has_active_packet() or packet_in_flight:
-		flick_holder = null
+		wand_laser.hide()
 		return
 
-	var aim := muzzle.global_transform
-	var direction := -aim.basis.z.normalized()
-	if holder != flick_holder:
+	var direction := -muzzle.global_basis.z.normalized()
+	var position_now := holder.global_position
+	var hit := _wand_hit()
+	wand_laser.show()
+	_show_wand_aim(hit)
+	if holder != flick_holder or recent_position.distance_to(position_now) > 0.4:
 		flick_holder = holder
-		steady_direction = direction
-		flick_aim = aim
-		steady_time = 0.0
-		flick_time = 0.0
+		recent_direction = direction
+		recent_position = position_now
+		recent_hit.clear()
+		cast_pause = 0.25
 		return
 
-	if steady_direction.angle_to(direction) <= AIM_TOLERANCE:
-		flick_aim = aim
-		steady_time += delta
-		flick_time = 0.0
+	# Compare the wand with its recent aim so a quick snap can span one or several frames.
+	var down := direction.angle_to(Vector3.UP) - recent_direction.angle_to(Vector3.UP)
+	var reach := (position_now - recent_position).dot(direction)
+	var blend := 1.0 - exp(-delta / CAST_WINDOW)
+	recent_direction = recent_direction.slerp(direction, blend)
+	recent_position = recent_position.lerp(position_now, blend)
+
+	# Keep the target under the laser at the start of the flick.
+	hit_grace -= delta
+	if hit_grace <= 0.0:
+		recent_hit.clear()
+	if not hit.is_empty() and (recent_hit.is_empty() or (down < CAST_ANGLE / 3.0 and reach < CAST_REACH / 3.0)):
+		recent_hit = hit
+		hit_grace = 0.14
+
+	if cast_pause > 0.0:
+		cast_pause -= delta
+		if down > CAST_ANGLE or reach > CAST_REACH:
+			cast_pause = maxf(cast_pause, 0.12)
 		return
-
-	var start_direction := -flick_aim.basis.z.normalized()
-	var turn := start_direction.angle_to(direction)
-	if steady_time < FLICK_TIME or (flick_time == 0.0 and turn >= FLICK_ANGLE):
-		flick_holder = null
-		return
-
-	flick_time += delta
-	if flick_time > FLICK_TIME:
-		flick_holder = null
-		return
-
-	var down := direction.angle_to(Vector3.UP) - start_direction.angle_to(Vector3.UP)
-	if down >= FLICK_ANGLE and down >= turn * 0.75:
-		# Use the aim from before the flick so the packet stays on target.
-		_fire_wand(flick_aim)
-		flick_holder = null
+	if (down >= CAST_ANGLE or reach >= CAST_REACH) and not recent_hit.is_empty():
+		_use_wand_hit(recent_hit)
 
 
-func _fire_wand(aim: Transform3D = muzzle.global_transform) -> void:
-	if not wand.is_picked_up():
-		return
-
-	if packet_in_flight:
-		return
-
-	# Calculate the shooting direction
-	var start := aim.origin
-	var direction := -aim.basis.z.normalized()
-	var end := start + direction * 4.0
-
-	# Create a ray that only detects routing targets
+func _wand_hit() -> Dictionary:
+	var start := muzzle.global_position
+	var end := start - muzzle.global_basis.z.normalized() * WAND_RANGE
 	var query := PhysicsRayQueryParameters3D.create(start, end, TARGET_LAYER)
-
 	query.collide_with_areas = true
-	query.collide_with_bodies = true
 	query.exclude = [wand.get_rid()]
+	return get_world_3d().direct_space_state.intersect_ray(query)
 
-	var space := get_world_3d().direct_space_state
-	var hit := space.intersect_ray(query)
 
-	if hit.is_empty():
+func _fire_wand() -> void:
+	if _can_aim_wand(wand.get_picked_up_by_controller()):
+		_use_wand_hit(_wand_hit())
+
+
+func _use_wand_hit(hit: Dictionary) -> void:
+	if hit.is_empty() or packet_in_flight or Time.get_ticks_msec() - last_selection_time < SELECTION_COOLDOWN:
 		return
-		
-	# Check if the volume slider was hit
+	cast_pause = SELECTION_COOLDOWN / 1000.0
 	if hit["collider"] == volume_bar:
+		last_selection_time = Time.get_ticks_msec()
 		_set_volume_at(hit["position"])
 		return
 
@@ -450,6 +467,17 @@ func _fire_wand(aim: Transform3D = muzzle.global_transform) -> void:
 		if hit["collider"] == targets[i]:
 			_select_target(i)
 			return
+
+
+func _show_wand_aim(hit: Dictionary) -> void:
+	var length := WAND_RANGE
+	var colour := Color.RED
+	if not hit.is_empty():
+		length = muzzle.global_position.distance_to(hit["position"])
+		colour = Color.SPRING_GREEN
+	wand_laser.scale.z = maxf(length / WAND_RANGE, 0.001)
+	wand_laser.position.z = -length * 0.5
+	(wand_laser.material_override as StandardMaterial3D).albedo_color = colour
 
 
 func _update_pointers() -> void:
@@ -471,25 +499,20 @@ func _update_pointers() -> void:
 		hand_pointers[i].enabled = show_hand
 		hand_pointers[i].visible = show_hand
 
-	if is_instance_valid(wand_laser):
-		wand_laser.visible = holding_wand
-
 
 func _create_wand_laser() -> void:
 	wand_laser = MeshInstance3D.new()
 
 	var laser_mesh := BoxMesh.new()
-	laser_mesh.size = Vector3(0.005, 0.005, 4.0)
+	laser_mesh.size = Vector3(0.005, 0.005, WAND_RANGE)
 	wand_laser.mesh = laser_mesh
 
 	var material := StandardMaterial3D.new()
 	material.albedo_color = Color.RED
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.emission_enabled = true
-	material.emission = Color.RED
 
 	wand_laser.material_override = material
 
 	muzzle.add_child(wand_laser)
-	wand_laser.position = Vector3(0, 0, -2.0)
+	wand_laser.position.z = -WAND_RANGE * 0.5
 	wand_laser.hide()

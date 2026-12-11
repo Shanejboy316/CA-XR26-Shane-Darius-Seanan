@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="HandPose" format=3]
+
+[ext_resource type="Script" path="res://addons/hand_pose_detector/hand_pose.gd" id="1"]
+[ext_resource type="Script" path="res://addons/hand_pose_detector/fitness_function.gd" id="2"]
+
+[sub_resource type="Resource" id="StraightFinger"]
+script = ExtResource("2")
+from = 45.0
+to = 20.0
+
+[sub_resource type="Resource" id="ThumbApart"]
+script = ExtResource("2")
+from = 25.0
+to = 40.0
+
+[resource]
+script = ExtResource("1")
+pose_name = "Open palm"
+hold_time = 0.05
+release_time = 0.05
+flexion_index = SubResource("StraightFinger")
+flexion_middle = SubResource("StraightFinger")
+flexion_ring = SubResource("StraightFinger")
+flexion_pinky = SubResource("StraightFinger")
+curl_index = SubResource("StraightFinger")
+curl_middle = SubResource("StraightFinger")
+curl_ring = SubResource("StraightFinger")
+curl_pinky = SubResource("StraightFinger")
+distance_thumb_index = SubResource("ThumbApart")
