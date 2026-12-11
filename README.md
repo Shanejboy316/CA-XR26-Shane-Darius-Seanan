@@ -14,7 +14,7 @@ The first packet has hints. Then you try a different destination on your own. If
 
 ## Scope
 
-We kept the small network from our [proposal](https://github.com/Shanejboy316/CA-XR26-Shane-Darius-Seanan/blob/06beea7dedfe79a3a634f5a9886f01374d3ab382/README.md) for the tutorial. After that you get random rounds with longer routes and bigger tables. You have 12 seconds per hop, 3 lives per round and get a point for each correct hop.
+We kept a small network for the tutorial. After that you get random rounds with longer routes and bigger tables. You have 12 seconds per hop, 3 lives per round and get a point for each correct hop.
 
 ## How to play
 
@@ -31,4 +31,4 @@ Keeping the [routing code](ca/routing) separate from the controls helped a lot. 
 
 - Godot, GDScript and OpenXR.
 - Our additions include the routing game, the router and wand models, the soundtrack and the two answer sounds.
-- We started with Bryan Duggan's [Godó Hands](https://github.com/skooter500/hands). We use [Godot XR Tools](https://github.com/GodotVR/godot-xr-tools) for pointing and grabbing, [Hand Pose Detector](https://github.com/Malcolmnixon/GodotXRHandPoseDetector) for gestures and [OpenXR Vendors](https://github.com/GodotVR/godot_openxr_vendors) for Quest support.
+- We started with [Godó Hands](https://github.com/skooter500/hands). We use [Godot XR Tools](https://github.com/GodotVR/godot-xr-tools) for pointing and grabbing, [Hand Pose Detector](https://github.com/Malcolmnixon/GodotXRHandPoseDetector) for gestures and [OpenXR Vendors](https://github.com/GodotVR/godot_openxr_vendors) for Quest support.
