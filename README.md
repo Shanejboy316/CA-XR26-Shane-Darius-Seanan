@@ -43,8 +43,12 @@ Each router uses a dictionary to look up the next hop. We build each random rout
 
 Keeping the [routing code](ca/routing) separate from the controls helped a lot. We could test whole rounds on a laptop when we didn't have the Quest.
 
+## Gameplay Demo
+YouTube: https://youtu.be/lYMHpnFTsm8
+
 ## Technologies and credits
 
 - Godot, GDScript and OpenXR.
 - Our additions include the routing game, the router and wand models, the soundtrack and the two answer sounds.
 - We started with [Godó Hands](https://github.com/skooter500/hands). We use [Godot XR Tools](https://github.com/GodotVR/godot-xr-tools) for pointing and grabbing, [Hand Pose Detector](https://github.com/Malcolmnixon/GodotXRHandPoseDetector) for gestures and [OpenXR Vendors](https://github.com/GodotVR/godot_openxr_vendors) for Quest support.
+- FL Studio for background music.
